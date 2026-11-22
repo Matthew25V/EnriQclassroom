@@ -1,0 +1,3498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0202a8">
+<title>EnriQclassroom — BuildHub 3D PC Hardware Assembly Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg-deep: #04071a;
+    --bg-navy: #070d2d;
+    --royal: #0202a8;
+    --royal-bright: #2530ff;
+    --royal-glow: rgba(37, 48, 255, 0.35);
+    --flame: #f56642;
+    --flame-bright: #ff7e5f;
+    --flame-dark: #c93f1d;
+    --flame-glow: rgba(245, 102, 66, 0.38);
+    --cyan: #38bdf8;
+    --cyan-glow: rgba(56, 189, 248, 0.32);
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --panel: rgba(7, 13, 42, 0.84);
+    --panel-elevated: rgba(12, 22, 68, 0.92);
+    --panel-card: rgba(255, 255, 255, 0.035);
+    --line: rgba(148, 163, 184, 0.18);
+    --line-strong: rgba(56, 189, 248, 0.42);
+    --text: #f8fafc;
+    --text-soft: #cbd5e1;
+    --muted: #94a3b8;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --display: 'Plus Jakarta Sans', var(--sans);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-deep); color: var(--text); font: 13px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  button:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 2px solid var(--flame); outline-offset: 2px; }
+
+  /* Top Signature Accent Ribbon */
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #0202a8 0%, #f56642 50%, #38bdf8 100%);
+    z-index: 9999;
+  }
+
+  .app {
+    height: 100vh;
+    height: 100dvh;
+    padding-top: 3px;
+    display: grid;
+    grid-template-rows: 64px minmax(0, 1fr) 46px;
+    background:
+      radial-gradient(900px 500px at 50% 45%, rgba(2, 2, 168, 0.24) 0%, transparent 75%),
+      radial-gradient(600px 360px at 85% 12%, rgba(245, 102, 66, 0.14) 0%, transparent 70%),
+      var(--bg-deep);
+  }
+
+  /* ── 1. Top Command Header ─────────────────────────────────────────────── */
+  .topbar {
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(90deg, rgba(5, 9, 30, 0.94) 0%, rgba(2, 2, 168, 0.42) 50%, rgba(5, 9, 30, 0.94) 100%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
+  .brand-mark {
+    width: 36px; height: 36px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--flame) 0%, var(--flame-dark) 100%);
+    color: #fff;
+    font: 800 13px var(--display);
+    letter-spacing: -0.04em;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 4px 14px var(--flame-glow);
+  }
+  .brand-name { font: 800 14.5px/1.15 var(--display); letter-spacing: -0.025em; color: #fff; }
+  .brand-name span { color: var(--flame-bright); }
+  .brand-name small { display: block; color: #a5b4fc; font: 700 8.5px var(--mono); letter-spacing: 0.14em; margin-top: 2px; }
+
+  .top-center { display: flex; align-items: center; gap: 10px; }
+
+  /* Interactive Station Tabs */
+  .station-switcher {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(4, 7, 26, 0.72);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .station-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font: 700 10px var(--mono);
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    transition: all 0.2s ease;
+    text-transform: uppercase;
+  }
+  .station-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+  .station-tab.active {
+    background: linear-gradient(135deg, var(--royal) 0%, #1d24d8 100%);
+    color: #fff;
+    box-shadow: 0 2px 12px var(--royal-glow);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .station-tab .tab-num {
+    display: inline-grid;
+    place-items: center;
+    width: 17px; height: 17px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 9px;
+    color: #fff;
+  }
+  .station-tab.active .tab-num { background: var(--flame); }
+
+  .station-pill, .session-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-soft);
+    font: 600 9.5px var(--mono);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    border-radius: 999px;
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 10px var(--emerald);
+    animation: pulseGlow 2s infinite ease-in-out;
+  }
+  @keyframes pulseGlow { 0%, 100% { opacity: 0.75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.25); } }
+
+  .top-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+
+  .mode-toggle {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    background: rgba(4, 7, 26, 0.7);
+    border-radius: 999px;
+  }
+  .mode-toggle button {
+    padding: 5px 11px;
+    color: var(--muted);
+    font: 700 9.5px var(--mono);
+    letter-spacing: 0.06em;
+    border-radius: 999px;
+    transition: all 0.18s ease;
+  }
+  .mode-toggle button.active {
+    background: linear-gradient(135deg, var(--flame) 0%, var(--flame-dark) 100%);
+    color: #fff;
+    box-shadow: 0 2px 10px var(--flame-glow);
+  }
+
+  .icon-btn, .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font: 600 11px var(--display);
+    border-radius: var(--radius-sm);
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+  .icon-btn:hover, .btn:hover {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.14);
+    transform: translateY(-1px);
+  }
+  .icon-btn.active-toggle {
+    border-color: rgba(56, 189, 248, 0.5);
+    background: rgba(56, 189, 248, 0.12);
+    color: var(--cyan);
+  }
+  .btn.primary {
+    border-color: var(--flame-bright);
+    background: linear-gradient(135deg, var(--flame) 0%, var(--flame-dark) 100%);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 4px 14px var(--flame-glow);
+  }
+  .btn.primary:hover {
+    background: linear-gradient(135deg, var(--flame-bright) 0%, var(--flame) 100%);
+    box-shadow: 0 6px 20px rgba(245, 102, 66, 0.55);
+  }
+  .btn.warning { color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.08); }
+  .btn.warning:hover { background: rgba(245, 158, 11, 0.18); border-color: var(--amber); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* ── 2. 3D Workspace & Overlays ────────────────────────────────────────── */
+  .workspace { position: relative; min-height: 0; overflow: hidden; }
+  .viewport { position: absolute; inset: 0; }
+  .viewport canvas { display: block; width: 100%; height: 100%; outline: 0; }
+  .top-vignette {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 50%, transparent 58%, rgba(4, 7, 26, 0.55) 100%),
+      linear-gradient(180deg, rgba(4, 7, 26, 0.32) 0%, transparent 12%, transparent 86%, rgba(4, 7, 26, 0.5) 100%);
+  }
+
+  /* Panel Visibility Toggles */
+  .panel-toggle {
+    position: absolute;
+    z-index: 8;
+    top: 12px;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    background: rgba(7, 13, 42, 0.88);
+    color: var(--text-soft);
+    font: 700 9.5px var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+    transition: all 0.18s ease;
+  }
+  .panel-toggle:hover { border-color: var(--flame); color: #fff; background: rgba(245, 102, 66, 0.18); }
+  .left-toggle { left: 16px; }
+  .right-toggle { right: 16px; }
+
+  /* Side Docks */
+  .side-panel {
+    position: absolute;
+    z-index: 6;
+    top: 50px;
+    bottom: 14px;
+    width: 332px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(245, 102, 66, 0.4) transparent;
+    transition: opacity 0.24s ease, visibility 0.24s ease, transform 0.24s ease;
+  }
+  .left-panel { left: 16px; }
+  .right-panel { right: 16px; width: 336px; }
+
+  body.hide-inventory .left-panel {
+    visibility: hidden; opacity: 0; pointer-events: none; transform: translateX(-18px);
+  }
+  body.hide-lesson .right-panel {
+    visibility: hidden; opacity: 0; pointer-events: none; transform: translateX(18px);
+  }
+
+  /* Bento Glass Cards */
+  .glass {
+    position: relative;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .glass::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--royal-bright), var(--flame), var(--cyan));
+    opacity: 0.85;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .eyebrow {
+    margin: 0 0 2px;
+    color: var(--flame-bright);
+    font: 700 9px var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .panel-title { font: 800 14.5px var(--display); letter-spacing: -0.02em; color: #fff; }
+  .panel-copy { padding: 8px 14px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+
+  .count-badge {
+    padding: 4px 8px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(56, 189, 248, 0.1);
+    color: var(--cyan);
+    font: 700 9px var(--mono);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Component Tray Items */
+  .inventory-list { display: grid; gap: 6px; padding: 10px 12px 12px; }
+  .part {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 54px;
+    padding: 8px 10px;
+    text-align: left;
+    border: 1px solid var(--line);
+    background: var(--panel-card);
+    border-radius: var(--radius-md);
+    transition: all 0.18s ease;
+  }
+  .part:hover {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.1);
+    transform: translateX(3px);
+  }
+  .part.active-step {
+    border-color: var(--flame);
+    background: linear-gradient(90deg, rgba(245, 102, 66, 0.18) 0%, rgba(245, 102, 66, 0.05) 100%);
+    box-shadow: 0 0 16px rgba(245, 102, 66, 0.25);
+  }
+  .part.installed {
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.06);
+  }
+  .part-icon {
+    width: 36px; height: 36px;
+    display: grid; place-items: center;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--cyan);
+    font: 800 10px var(--mono);
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.1);
+  }
+  .part.active-step .part-icon {
+    border-color: var(--flame);
+    color: #fff;
+    background: linear-gradient(135deg, var(--flame), var(--flame-dark));
+  }
+  .part.installed .part-icon {
+    border-color: rgba(16, 185, 129, 0.5);
+    color: var(--emerald);
+    background: rgba(16, 185, 129, 0.14);
+  }
+  .part strong {
+    display: block;
+    overflow: hidden;
+    color: var(--text);
+    font: 700 11.5px var(--display);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .part small {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font: 500 9.5px var(--mono);
+  }
+  .part-state {
+    padding: 3px 7px;
+    color: var(--text-soft);
+    background: rgba(255, 255, 255, 0.06);
+    font: 700 8.5px var(--mono);
+    letter-spacing: 0.05em;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .part.active-step .part-state {
+    color: #fff;
+    background: var(--flame);
+    box-shadow: 0 0 10px var(--flame-glow);
+  }
+  .part.installed .part-state {
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+
+  /* Precision Toolkit Grid */
+  .tools { padding: 12px 14px; }
+  .tools-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+  .tools-title { color: var(--text-soft); font: 700 9.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
+  .tool-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tool-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--text-soft);
+    font: 600 10.5px var(--sans);
+    border-radius: var(--radius-sm);
+    text-align: left;
+    transition: all 0.18s ease;
+  }
+  .tool-btn:hover { border-color: var(--cyan); color: #fff; background: rgba(56, 189, 248, 0.12); }
+  .tool-btn.active {
+    border-color: var(--flame);
+    color: #fff;
+    background: linear-gradient(135deg, rgba(245, 102, 66, 0.28), rgba(245, 102, 66, 0.1));
+    box-shadow: 0 0 14px rgba(245, 102, 66, 0.32);
+    font-weight: 700;
+  }
+  .tool-btn.completed {
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #86efac;
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .tool-btn kbd {
+    padding: 1px 5px;
+    font: 700 8.5px var(--mono);
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 4px;
+    color: var(--muted);
+  }
+  .tool-btn.active kbd { background: var(--flame); color: #fff; border-color: transparent; }
+
+  /* Automation Controls */
+  .automation-controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .automation-controls .tool-btn { justify-content: center; text-align: center; font: 700 10px var(--display); }
+  .automation-controls .hands-on-controls {
+    grid-column: span 2;
+    border-color: rgba(245, 102, 66, 0.5);
+    background: rgba(245, 102, 66, 0.15);
+    color: #ffedd5;
+  }
+  .automation-controls .hands-on-controls:hover { background: var(--flame); color: #fff; }
+  .automation-controls .tool-btn.stop { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+  .automation-controls .tool-btn.stop:hover { background: rgba(239, 68, 68, 0.22); }
+  .hands-on-status {
+    grid-column: 1 / -1;
+    margin-top: 2px;
+    padding: 5px 8px;
+    background: rgba(0, 0, 0, 0.28);
+    border-radius: 5px;
+    color: var(--muted);
+    font: 600 9.5px var(--mono);
+  }
+  .hands-on-status.active { color: var(--flame-bright); border-left: 2px solid var(--flame); }
+
+  /* Component Anatomy Reference */
+  .anatomy-guide { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 9px; }
+  .anatomy-guide summary {
+    color: var(--cyan);
+    font: 700 9.5px var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+  }
+  .anatomy-guide ul { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; margin: 9px 0 2px; list-style: none; }
+  .anatomy-guide li {
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 9.5px;
+    line-height: 1.35;
+  }
+  .anatomy-guide li strong { display: block; color: #f1f5f9; font-size: 10px; font-weight: 700; margin-bottom: 2px; }
+
+  /* ── 3. Right Panel: Step Checklist, Lesson & Telemetry ────────────────── */
+  .station-card { padding: 13px 15px; }
+  .station-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .step-count {
+    padding: 3px 8px;
+    background: rgba(245, 102, 66, 0.16);
+    border: 1px solid rgba(245, 102, 66, 0.4);
+    border-radius: 999px;
+    color: #ffb49e;
+    font: 700 9.5px var(--mono);
+  }
+  .station-card h1 { margin: 7px 0 3px; font: 800 18px/1.2 var(--display); letter-spacing: -0.03em; color: #fff; }
+  .station-card p { color: var(--muted); font-size: 11px; }
+
+  /* 15-Segment Step Progress Bar */
+  .station-progress { display: flex; gap: 4px; margin-top: 10px; }
+  .station-progress i { height: 5px; flex: 1; background: rgba(255, 255, 255, 0.1); border-radius: 999px; transition: all 0.3s ease; }
+  .station-progress i.active {
+    background: linear-gradient(90deg, var(--flame), var(--cyan));
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+  }
+  .step-segments {
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    gap: 3px;
+    margin-top: 8px;
+  }
+  .step-seg {
+    height: 6px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.08);
+    transition: all 0.25s ease;
+  }
+  .step-seg.done { background: var(--emerald); box-shadow: 0 0 6px rgba(16, 185, 129, 0.4); }
+  .step-seg.current { background: var(--flame); box-shadow: 0 0 8px var(--flame); transform: scaleY(1.35); }
+
+  /* Lesson & Pedagogical Guidance Card */
+  .lesson-card { padding: 13px 15px; }
+  .lesson-header-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .lesson-card h2 { font: 800 12px var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--cyan); }
+  .lesson-badge {
+    font: 700 8.5px var(--mono);
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--cyan);
+  }
+  .lesson-step-title {
+    font: 800 14px/1.3 var(--display);
+    color: #fff;
+    margin-bottom: 5px;
+  }
+  .lesson-card p { color: var(--text-soft); font-size: 11.5px; line-height: 1.55; }
+  .hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-left: 3px solid var(--flame);
+    background: rgba(245, 102, 66, 0.11);
+    color: #ffedd5;
+    font-size: 11px;
+    line-height: 1.45;
+    border-radius: 0 6px 6px 0;
+  }
+  .lesson-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+
+  /* Interactive 15-Step Checklist Drawer */
+  .checklist-drawer {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+  }
+  .checklist-drawer summary {
+    color: var(--text-soft);
+    font: 700 9.5px var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .checklist-items {
+    max-height: 155px;
+    overflow-y: auto;
+    margin-top: 8px;
+    display: grid;
+    gap: 4px;
+    padding-right: 4px;
+  }
+  .chk-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.025);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .chk-row.done { color: #86efac; background: rgba(16, 185, 129, 0.08); }
+  .chk-row.current { color: #fff; background: rgba(245, 102, 66, 0.18); border: 1px solid rgba(245, 102, 66, 0.45); font-weight: 700; }
+  .chk-num { font: 700 9px var(--mono); opacity: 0.75; }
+
+  /* Component Inspector Card */
+  .inspector-card { padding: 12px 15px; }
+  .inspector-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .insp-box {
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+  }
+  .insp-box small { display: block; font: 600 8.5px var(--mono); color: var(--muted); text-transform: uppercase; }
+  .insp-box strong { font: 700 11px var(--display); color: #fff; }
+
+  /* Readouts & Live Metrics */
+  .readout { padding: 12px 15px; }
+  .readout-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  .readout-title { font: 700 9.5px var(--mono); letter-spacing: 0.08em; color: var(--text-soft); text-transform: uppercase; }
+  .readout-value { color: var(--flame-bright); font: 700 10.5px var(--mono); }
+  .power-meter, .thermal-gauge { height: 6px; margin-top: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden; }
+  .power-meter span {
+    display: block; width: 0; height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--flame));
+    transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .thermal-indicator { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
+  .thermal-gauge span {
+    display: block; width: 0; height: 100%;
+    background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
+    transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .status-message {
+    min-height: 36px;
+    margin-top: 10px;
+    color: var(--text-soft);
+    font-size: 11px;
+    line-height: 1.45;
+    padding: 7px 10px;
+    background: rgba(0, 0, 0, 0.32);
+    border-left: 3px solid var(--cyan);
+    border-radius: 0 6px 6px 0;
+  }
+  .status-message.error { color: #fecaca; background: rgba(239, 68, 68, 0.16); border-left-color: var(--red); }
+  .status-message.success { color: #a7f3d0; background: rgba(16, 185, 129, 0.15); border-left-color: var(--emerald); }
+
+  /* Station Navigation Buttons */
+  .station-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .station-nav .btn.warning { grid-column: 1 / -1; }
+
+  /* ── 4. Floating Bottom Camera Dock & 3D Scene Labels ─────────────────── */
+  .bottom-hud {
+    position: absolute;
+    z-index: 6;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    pointer-events: none;
+  }
+  .camera-dock {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 7px;
+    background: rgba(7, 13, 42, 0.88);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+  .cam-pill {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font: 700 9.5px var(--mono);
+    letter-spacing: 0.05em;
+    color: var(--text-soft);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid transparent;
+    transition: all 0.18s ease;
+    text-transform: uppercase;
+  }
+  .cam-pill:hover { color: #fff; border-color: var(--cyan); background: rgba(56, 189, 248, 0.14); }
+  .cam-pill.active { color: #fff; background: var(--flame); box-shadow: 0 2px 10px var(--flame-glow); }
+
+  .center-hint {
+    padding: 5px 14px;
+    border: 1px solid var(--line);
+    background: rgba(4, 7, 26, 0.82);
+    color: var(--muted);
+    font: 600 9px var(--mono);
+    letter-spacing: 0.1em;
+    backdrop-filter: blur(8px);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* 3D Projected Scene Callout Pins */
+  .scene-label {
+    position: absolute;
+    top: 0; left: 0;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(7, 13, 42, 0.88);
+    color: #e0f2fe;
+    font: 700 9px var(--mono);
+    letter-spacing: 0.06em;
+    border-radius: 999px;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    transition: opacity 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .scene-label::before {
+    content: "";
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 6px var(--cyan);
+  }
+  .scene-label:hover {
+    border-color: var(--flame);
+    background: rgba(245, 102, 66, 0.24);
+    color: #fff;
+    z-index: 5;
+  }
+  .scene-label.active-pin {
+    border-color: var(--flame);
+    background: rgba(245, 102, 66, 0.3);
+    color: #fff;
+    box-shadow: 0 0 16px var(--flame-glow);
+  }
+  .scene-label.active-pin::before {
+    background: var(--flame-bright);
+    box-shadow: 0 0 8px var(--flame-bright);
+  }
+  .scene-label.done-pin {
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #a7f3d0;
+  }
+  .scene-label.done-pin::before {
+    background: var(--emerald);
+    box-shadow: 0 0 6px var(--emerald);
+  }
+  .scene-label.hidden { opacity: 0; pointer-events: none; }
+
+  /* Toast Alert */
+  .toast {
+    position: absolute;
+    z-index: 20;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    padding: 10px 18px;
+    border: 1px solid var(--flame);
+    background: rgba(7, 13, 42, 0.96);
+    color: #fff;
+    font: 600 12px var(--display);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 20px rgba(245, 102, 66, 0.25);
+    backdrop-filter: blur(14px);
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── 5. Bottom Session Telemetry Bar ───────────────────────────────────── */
+  .telemetry-bar {
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 20px;
+    border-top: 1px solid var(--line);
+    background: rgba(5, 9, 30, 0.94);
+    backdrop-filter: blur(14px);
+  }
+  .metric { display: flex; align-items: baseline; gap: 8px; font-size: 11px; }
+  .metric span { color: var(--muted); font: 700 9px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .metric strong { color: var(--text); font: 800 13px var(--mono); font-variant-numeric: tabular-nums; }
+  .metric strong.good { color: var(--emerald); }
+  .metric strong.accent { color: var(--flame-bright); }
+
+  /* ── 6. UEFI BIOS POST Diagnostic Modal ────────────────────────────────── */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(2, 5, 18, 0.86);
+    backdrop-filter: blur(12px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+  .modal {
+    width: min(100%, 840px);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-top: 4px solid var(--flame);
+    background: #060b24;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(90deg, #050a24 0%, #0202a8 100%);
+  }
+  .modal-header h2 { font: 800 17px var(--display); color: #fff; }
+  .modal-header p { margin-top: 2px; color: #ffb49e; font: 700 9.5px var(--mono); letter-spacing: 0.1em; }
+  .modal-close {
+    width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-size: 18px;
+    border-radius: 8px;
+  }
+  .modal-close:hover { border-color: var(--red); background: var(--red); }
+
+  .bios { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 22px; background: #030614; font-family: var(--mono); font-size: 11.5px; }
+  .bios-screen { color: #cbd5e1; line-height: 1.65; }
+  .bios-brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--cyan);
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 14px;
+    border-bottom: 1px dashed rgba(56, 189, 248, 0.35);
+    padding-bottom: 8px;
+  }
+  .bios-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
+  }
+  .bios-line:hover { background: rgba(255, 255, 255, 0.025); }
+  .bios-line span.pass { color: var(--emerald); font-weight: 700; }
+  .bios-line span.fail { color: var(--amber); font-weight: 700; }
+  .bios-summary {
+    margin-top: 16px;
+    padding: 13px 15px;
+    border: 1px solid var(--emerald);
+    background: rgba(16, 185, 129, 0.11);
+    color: #86efac;
+    font-weight: 700;
+    border-radius: 8px;
+  }
+  .bios-summary.warning {
+    border-color: var(--amber);
+    background: rgba(245, 158, 11, 0.11);
+    color: #fde047;
+  }
+  .report-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .report-cell {
+    padding: 11px 12px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .report-cell small { display: block; color: var(--muted); font-size: 9px; text-transform: uppercase; margin-bottom: 4px; }
+  .report-cell strong { font: 800 15px var(--display); color: #fff; }
+  .modal-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--line);
+    background: #050a24;
+  }
+
+  /* Assessment Mode Rules */
+  body.assessment-mode .guided-only { display: none !important; }
+
+  /* Responsive Adjustments */
+  @media (max-width: 1140px) {
+    .side-panel { width: 288px; }
+    .right-panel { width: 294px; }
+    .session-pill { display: none; }
+  }
+  @media (max-width: 860px) {
+    .top-center { display: none; }
+    .side-panel { width: 265px; top: 48px; }
+    .report-grid { grid-template-columns: repeat(2, 1fr); }
+    .camera-dock { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- ── Top Command Bar ───────────────────────────────────────────────── -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">EQ</div>
+      <div class="brand-name">Enri<span>Q</span>classroom<small>BUILDHUB 3D HARDWARE LAB</small></div>
+    </div>
+
+    <div class="top-center">
+      <div class="station-switcher" role="tablist" aria-label="Assembly Workbenches">
+        <button class="station-tab active" id="tabStation0" type="button" role="tab" aria-selected="true">
+          <span class="tab-num">01</span>
+          <span>Motherboard Bench</span>
+        </button>
+        <button class="station-tab" id="tabStation1" type="button" role="tab" aria-selected="false">
+          <span class="tab-num">02</span>
+          <span>Chassis &amp; Power</span>
+        </button>
+      </div>
+      <div class="station-pill" style="display:none;"><span class="live-dot"></span><strong id="stationIndicator">STATION 01 / MOTHERBOARD</strong></div>
+      <div class="session-pill"><span class="live-dot"></span>SESSION: <strong id="sessionId">SHS-INIT</strong></div>
+    </div>
+
+    <div class="top-actions">
+      <div class="mode-toggle" role="group" aria-label="Simulation Mode">
+        <button class="active" id="guidedMode" type="button" aria-pressed="true">GUIDED</button>
+        <button id="assessmentMode" type="button" aria-pressed="false">ASSESSMENT</button>
+      </div>
+      <button class="icon-btn" id="explodeToggle" type="button" aria-pressed="false" title="Exploded X-Ray Inspection View">Explode: off</button>
+      <button class="icon-btn active-toggle" id="labelsToggle" type="button" aria-pressed="true" title="Toggle 3D Socket Callout Pins">Pins: on</button>
+      <button class="icon-btn active-toggle" id="glassToggle" type="button" aria-pressed="true" title="Toggle Tempered Glass Side Panel">Glass: on</button>
+      <button class="icon-btn active-toggle" id="soundToggle" type="button" aria-pressed="true" title="Toggle Tactile WebAudio Synth">Sound: on</button>
+      <button class="icon-btn" id="focusView" type="button" aria-pressed="false" title="Focus Camera on Active Target">Focus Target</button>
+      <button class="btn primary" id="postButton" type="button">⚡ Test Boot (POST)</button>
+    </div>
+  </header>
+
+  <!-- ── 3D Viewport & Floating Side Docks ─────────────────────────────── -->
+  <main class="workspace" id="workspace">
+    <div class="viewport" id="viewport"></div>
+    <div class="top-vignette"></div>
+
+    <button class="panel-toggle left-toggle" id="inventoryToggle" type="button" aria-expanded="true">Hide Parts &amp; Tools</button>
+    <button class="panel-toggle right-toggle" id="lessonToggle" type="button" aria-expanded="true">Hide Guide &amp; Telemetry</button>
+
+    <!-- 3D Projected Callout Pins (Dynamically Positioned in Render Loop) -->
+    <div class="scene-label" id="labelCpu" data-focus="cpu">01 · AM5 LGA CPU SOCKET</div>
+    <div class="scene-label" id="labelRam" data-focus="ram">02 · DDR5 DIMM A2 / B2</div>
+    <div class="scene-label" id="labelM2" data-focus="ssd">03 · M.2 PCIe 5.0 NVMe</div>
+    <div class="scene-label" id="labelPcie" data-focus="gpu">04 · PCIe 5.0 x16 BUS</div>
+    <div class="scene-label" id="labelPsu" data-focus="psu">05 · 1000W PSU BAY</div>
+    <div class="scene-label" id="labelPower" data-focus="cables">06 · 24-PIN ATX / 8-PIN EPS</div>
+
+    <!-- Left Dock: Modular Component Tray & Precision Tools -->
+    <aside class="side-panel left-panel" id="inventoryPanel">
+      <section class="glass inventory">
+        <div class="panel-head">
+          <div><p class="eyebrow">Hardware Inventory</p><h2 class="panel-title">Modular Component Tray</h2></div>
+          <span class="count-badge" id="partCount">0 / 7 MOUNTED</span>
+        </div>
+        <p class="panel-copy">Click any component below or click its 3D socket pin in the workbench viewport.</p>
+        <div class="inventory-list" id="inventoryList"></div>
+      </section>
+
+      <section class="glass tools">
+        <div class="tools-head">
+          <p class="tools-title">Precision Assembly Toolkit</p>
+          <span style="font: 600 8.5px var(--mono); color: var(--muted);">HOTKEYS 1-6</span>
+        </div>
+        <div class="tool-row">
+          <button class="tool-btn" id="cpuLeverButton" type="button"><span>CPU Socket Lever</span><kbd>1</kbd></button>
+          <button class="tool-btn" id="heatshieldButton" type="button"><span>M.2 Thermal Shield</span><kbd>2</kbd></button>
+          <button class="tool-btn" id="ssdScrewButton" type="button"><span>M.2 Standoff Screw</span><kbd>3</kbd></button>
+          <button class="tool-btn" id="pasteButton" type="button"><span>Apply Thermal Paste</span><kbd>4</kbd></button>
+          <button class="tool-btn" id="cableButton" type="button"><span>Connect Power Leads</span><kbd>5</kbd></button>
+          <button class="tool-btn" id="latchButton" type="button"><span>PCIe Retention Latch</span><kbd>6</kbd></button>
+        </div>
+
+        <div class="automation-controls">
+          <button class="tool-btn hands-on-controls" id="handsOnStart" type="button">▶ Execute Next Step</button>
+          <button class="tool-btn" id="handsOnStop" type="button">Pause</button>
+          <button class="tool-btn" id="autoAssemble" type="button">⚡ Auto-Build</button>
+          <button class="tool-btn" id="autoDisassemble" type="button">⏪ Teardown</button>
+          <button class="tool-btn stop" id="stopAutomation" type="button">⏹ Stop</button>
+          <div class="hands-on-status" id="handsOnStatus">Guided Lab Ready: Follow the highlighted sequence.</div>
+        </div>
+
+        <details class="anatomy-guide">
+          <summary>Motherboard &amp; Bus Anatomy Guide</summary>
+          <ul>
+            <li><strong>AM5 LGA1718</strong><span>Zero-insertion force gold contact pad array.</span></li>
+            <li><strong>DDR5 A2 / B2</strong><span>288-pin dual-channel interleaved memory bus.</span></li>
+            <li><strong>M.2 Key-M 2280</strong><span>4-lane PCIe NVMe flash storage socket.</span></li>
+            <li><strong>16-Phase VRM</strong><span>Steps 12V EPS down to precision core voltage.</span></li>
+            <li><strong>ATX 24-Pin Bus</strong><span>Primary +12V, +5V, and +3.3V motherboard power.</span></li>
+            <li><strong>EPS 8-Pin 12V</strong><span>Dedicated high-current CPU power header.</span></li>
+            <li><strong>X870 Chipset</strong><span>Manages downstream USB, SATA, and PCIe lanes.</span></li>
+            <li><strong>PCIe 5.0 x16</strong><span>High-bandwidth graphics card expansion slot.</span></li>
+          </ul>
+        </details>
+      </section>
+    </aside>
+
+    <!-- Right Dock: Step Checklist, Pedagogical Guide, Spec Inspector & Telemetry -->
+    <aside class="side-panel right-panel" id="lessonPanel">
+      <section class="glass station-card">
+        <div class="station-card-head">
+          <p class="eyebrow">Assembly Phase</p>
+          <span class="step-count" id="stepCount">STEP 01 / 15</span>
+        </div>
+        <h1 id="stationTitle">Station 01 · Motherboard Bench</h1>
+        <p id="stationDescription">ESD anti-static micro-component &amp; socket installation</p>
+        <div class="station-progress"><i class="active" id="progressOne"></i><i id="progressTwo"></i></div>
+        <div class="step-segments" id="stepSegments" aria-label="15-step progress indicator"></div>
+      </section>
+
+      <section class="glass lesson-card guided-only">
+        <div class="lesson-header-row">
+          <h2 id="lessonTitle">Current Assembly Objective</h2>
+          <span class="lesson-badge" id="lessonCategoryBadge">SOCKET PREP</span>
+        </div>
+        <div class="lesson-step-title" id="lessonStepHeading">01. Open CPU Socket Retention Lever</div>
+        <p id="lessonText">Release and raise the silver LGA socket load lever before attempting to seat the Ryzen processor.</p>
+        <div class="hint">
+          <span>💡</span>
+          <span id="hintText">Click 'CPU Socket Lever' in the Precision Toolkit (or press key 1), or click the lever arm directly on the 3D motherboard.</span>
+        </div>
+        <div class="lesson-actions">
+          <button class="tool-btn" id="hintButton" type="button" style="justify-content:center;">💡 Pedagogical Hint</button>
+          <button class="tool-btn active" id="doCurrentStepBtn" type="button" style="justify-content:center;">✓ Perform Step Now</button>
+        </div>
+
+        <details class="checklist-drawer" open>
+          <summary><span>15-Step Assembly Sequence</span><span id="checklistSummaryCount">0 / 15 Done</span></summary>
+          <div class="checklist-items" id="checklistItems"></div>
+        </details>
+      </section>
+
+      <!-- Component Technical Spec Inspector -->
+      <section class="glass inspector-card">
+        <div class="readout-top">
+          <span class="eyebrow" style="margin:0;">Hardware Spec Inspector</span>
+          <span class="font-mono" id="inspectorSocketTag" style="font: 700 9px var(--mono); color: var(--cyan);">AM5 · 1718-PIN</span>
+        </div>
+        <div style="font: 800 13px var(--display); color: #fff; margin-top: 4px;" id="inspectorName">AMD Ryzen 7 9800X3D Processor</div>
+        <p style="font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.45;" id="inspectorDesc">8-Core / 16-Thread 3D V-Cache processor. Align the golden Pin-1 triangle with the bottom-left socket bevel.</p>
+        <div class="inspector-grid">
+          <div class="insp-box"><small>Interface / Slot</small><strong id="inspectorSlot">LGA 1718 Socket</strong></div>
+          <div class="insp-box"><small>Power / Thermal</small><strong id="inspectorPower">125 W · 120W TDP</strong></div>
+        </div>
+      </section>
+
+      <!-- Live Electrical & Thermal Readout -->
+      <section class="glass readout">
+        <div class="readout-top">
+          <span class="readout-title">Power Draw &amp; 1000W PSU Load</span>
+          <span class="readout-value" id="powerValue">0 W / 1000 W</span>
+        </div>
+        <div class="power-meter"><span id="powerFill"></span></div>
+
+        <div class="thermal-indicator">
+          <div class="readout-top">
+            <span class="readout-title">Simulated Core Thermals</span>
+            <span class="readout-value" id="thermalValue" style="color: var(--cyan);">24°C · AMBIENT IDLE</span>
+          </div>
+          <div class="thermal-gauge"><span id="thermalFill" style="width: 24%;"></span></div>
+        </div>
+
+        <div class="status-message" id="statusMessage" role="status" aria-live="polite">
+          Workbench initialized. Start with Step 01: Open the CPU Socket Lever.
+        </div>
+      </section>
+
+      <nav class="station-nav" aria-label="Build Stations">
+        <button class="btn" id="previousStation" type="button" disabled>← Station 01: Bench</button>
+        <button class="btn primary" id="nextStation" type="button">Station 02: Chassis →</button>
+        <button class="btn warning" id="resetBuild" type="button">↺ Reset Entire Build</button>
+      </nav>
+    </aside>
+
+    <!-- Bottom Floating Camera Preset Bar -->
+    <div class="bottom-hud">
+      <div class="camera-dock" role="toolbar" aria-label="Camera Presets">
+        <button class="cam-pill active" type="button" data-cam="overview">Overview</button>
+        <button class="cam-pill" type="button" data-cam="cpu">CPU Socket</button>
+        <button class="cam-pill" type="button" data-cam="ram">DDR5 DIMM</button>
+        <button class="cam-pill" type="button" data-cam="ssd">M.2 NVMe</button>
+        <button class="cam-pill" type="button" data-cam="cooler">Air Cooler</button>
+        <button class="cam-pill" type="button" data-cam="gpu">PCIe / GPU</button>
+        <button class="cam-pill" type="button" data-cam="psu">PSU / Cables</button>
+      </div>
+      <div class="center-hint" id="centerHint">LEFT-DRAG: ORBIT CAMERA · RIGHT-DRAG: PAN · SCROLL: ZOOM · CLICK 3D PARTS OR PINS</div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="assertive"></div>
+  </main>
+
+  <!-- ── Bottom Session Telemetry Footer ───────────────────────────────── -->
+  <footer class="telemetry-bar" aria-label="Session Telemetry">
+    <div class="metric"><span>Time on task</span><strong id="elapsedTime">00:00</strong></div>
+    <div class="metric"><span>Step progress</span><strong class="accent" id="telemetryProgress">0 / 15</strong></div>
+    <div class="metric"><span>Components mounted</span><strong id="telemetryMounted">0 / 7</strong></div>
+    <div class="metric"><span>Dependency errors</span><strong id="errorCount">0</strong></div>
+    <div class="metric"><span>Sequence accuracy</span><strong class="good" id="accuracyScore">100%</strong></div>
+  </footer>
+</div>
+
+<!-- ── UEFI BIOS POST Diagnostic Modal ──────────────────────────────────── -->
+<div class="modal-backdrop" id="postModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <section class="modal">
+    <header class="modal-header">
+      <div>
+        <h2 id="modalTitle">UEFI BIOS &amp; Power-On Self-Test (POST)</h2>
+        <p>ENRIQCLASSROOM X870 FIRMWARE DIAGNOSTIC &amp; HARDWARE TOPOLOGY VERIFICATION</p>
+      </div>
+      <button class="modal-close" id="closeModal" type="button" aria-label="Close diagnostics">×</button>
+    </header>
+    <div class="bios">
+      <div class="bios-screen" id="biosScreen"></div>
+      <div class="report-grid" id="reportGrid"></div>
+    </div>
+    <div class="modal-actions">
+      <span style="font: 600 10px var(--mono); color: var(--muted);">FIRMWARE REV: EQ-X870-UEFI-5.0</span>
+      <div style="display:flex; gap:10px;">
+        <button class="btn" id="closeModalBottom" type="button">Return to Workbench</button>
+        <button class="btn primary" id="saveBuild" type="button">⬇ Export Diagnostic JSON</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Three.js ES6 Module Import Map -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+
+const $ = (id) => document.getElementById(id);
+
+// =============================================================================
+// 1. TWEEN INTERPOLATION ENGINE & FINITE STATE MACHINE
+// =============================================================================
+
+class SimpleTween {
+  constructor(object) {
+    this.object = object;
+    this.valuesStart = {};
+    this.valuesEnd = {};
+    this.duration = 800;
+    this.elapsed = 0;
+    this.easingFunction = SimpleTween.Easing.Cubic.Out;
+    this.onUpdateCallback = null;
+    this.onCompleteCallback = null;
+    this.isPlaying = false;
+  }
+  to(properties, duration = 800) {
+    this.valuesEnd = properties;
+    this.duration = Math.max(16, duration);
+    return this;
+  }
+  easing(fn) {
+    this.easingFunction = fn || SimpleTween.Easing.Cubic.Out;
+    return this;
+  }
+  onUpdate(fn) { this.onUpdateCallback = fn; return this; }
+  onComplete(fn) { this.onCompleteCallback = fn; return this; }
+  start() {
+    this.valuesStart = {};
+    for (const prop in this.valuesEnd) {
+      if (typeof this.object[prop] === "number") {
+        this.valuesStart[prop] = this.object[prop];
+      }
+    }
+    this.elapsed = 0;
+    this.isPlaying = true;
+    TweenEngine.add(this);
+    return this;
+  }
+  stop() {
+    this.isPlaying = false;
+    TweenEngine.remove(this);
+    return this;
+  }
+  update(deltaMs) {
+    if (!this.isPlaying) return false;
+    this.elapsed += deltaMs;
+    const progress = Math.min(1, this.elapsed / this.duration);
+    const eased = this.easingFunction(progress);
+    for (const prop in this.valuesEnd) {
+      const s = this.valuesStart[prop];
+      const e = this.valuesEnd[prop];
+      if (s !== undefined && e !== undefined) {
+        this.object[prop] = s + (e - s) * eased;
+      }
+    }
+    if (this.onUpdateCallback) this.onUpdateCallback(this.object, progress, eased);
+    if (progress >= 1) {
+      this.isPlaying = false;
+      if (this.onCompleteCallback) this.onCompleteCallback(this.object);
+      return false;
+    }
+    return true;
+  }
+}
+
+SimpleTween.Easing = {
+  Linear: (t) => t,
+  Cubic: {
+    In: (t) => t * t * t,
+    Out: (t) => --t * t * t + 1,
+    InOut: (t) => t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1
+  },
+  Back: {
+    Out: (t) => { const s = 1.55; return --t * t * ((s + 1) * t + s) + 1; }
+  }
+};
+
+const TweenEngine = {
+  tweens: [],
+  add(t) { if (!this.tweens.includes(t)) this.tweens.push(t); },
+  remove(t) { const i = this.tweens.indexOf(t); if (i !== -1) this.tweens.splice(i, 1); },
+  update(deltaMs) {
+    for (let i = this.tweens.length - 1; i >= 0; i--) {
+      if (!this.tweens[i].update(deltaMs)) this.tweens.splice(i, 1);
+    }
+  }
+};
+
+const FSM_STATES = {
+  IDLE: "IDLE",
+  PART_SELECTED: "PART_SELECTED",
+  INSERTING: "INSERTING",
+  DIAGNOSTICS: "DIAGNOSTICS"
+};
+
+let ghostManager = null;
+const AssemblyFSM = {
+  current: FSM_STATES.IDLE,
+  activePartId: null,
+  set(stateName, partId = null) {
+    this.current = stateName;
+    this.activePartId = partId;
+    if (ghostManager) ghostManager.update(stateName, partId);
+  }
+};
+
+// =============================================================================
+// 2. THREE.JS SCENE, RENDERER, STUDIO HDRI & POST-PROCESSING
+// =============================================================================
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#05091e");
+scene.fog = new THREE.FogExp2("#05091e", 0.026);
+
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 120);
+camera.position.set(6.4, 6.5, 8.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.22;
+$("viewport").appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.minDistance = 1.2;
+controls.maxDistance = 22;
+controls.minPolarAngle = 0.08;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.target.set(0, 0.35, 0);
+
+// Studio Multi-Point Lighting
+const hemiLight = new THREE.HemisphereLight("#dbeafe", "#090f2c", 1.75);
+scene.add(hemiLight);
+
+const keyLight = new THREE.DirectionalLight("#ffffff", 3.4);
+keyLight.position.set(6.5, 13, 7.5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 1;
+keyLight.shadow.camera.far = 32;
+keyLight.shadow.camera.left = -9;
+keyLight.shadow.camera.right = 9;
+keyLight.shadow.camera.top = 9;
+keyLight.shadow.camera.bottom = -9;
+keyLight.shadow.bias = -0.0002;
+keyLight.shadow.normalBias = 0.02;
+scene.add(keyLight);
+
+const royalRimLight = new THREE.DirectionalLight("#3b82f6", 2.4);
+royalRimLight.position.set(-7, 7, -6);
+scene.add(royalRimLight);
+
+const flameAccentLight = new THREE.PointLight("#f56642", 16, 16);
+flameAccentLight.position.set(4.8, 3.2, -4.5);
+scene.add(flameAccentLight);
+
+// Procedural Studio Reflection Environment
+function initStudioEnvironment(webglRenderer) {
+  const pmrem = new THREE.PMREMGenerator(webglRenderer);
+  pmrem.compileEquirectangularShader();
+  const c = document.createElement("canvas");
+  c.width = 1024; c.height = 512;
+  const ctx = c.getContext("2d");
+
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, "#0d1b48");
+  g.addColorStop(0.5, "#060b24");
+  g.addColorStop(1, "#02040e");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  ctx.filter = "blur(30px)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+  ctx.fillRect(260, 35, 500, 130);
+  ctx.fillStyle = "rgba(56, 189, 248, 0.65)";
+  ctx.fillRect(50, 160, 220, 190);
+  ctx.fillStyle = "rgba(245, 102, 66, 0.6)";
+  ctx.fillRect(760, 170, 210, 180);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  scene.environment = pmrem.fromEquirectangular(tex).texture;
+  pmrem.dispose();
+}
+initStudioEnvironment(renderer);
+
+// Post-Processing Bloom Pipeline
+let composer = null;
+try {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.38, 0.35, 0.85);
+  composer.addPass(bloom);
+} catch (e) {
+  composer = null;
+}
+
+// Procedural Canvas Textures for Realism
+function createPCBTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#0e1726";
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 512; i += 16) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(245, 102, 66, 0.14)";
+  ctx.lineWidth = 2;
+  for (let i = 32; i < 480; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 40); ctx.lineTo(i + 40, 240); ctx.lineTo(i + 40, 460); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createMatGridTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024; c.height = 1024;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#07102c";
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.11)";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 1024; i += 32) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(245, 102, 66, 0.25)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, 976, 976);
+
+  ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+  ctx.font = "bold 20px monospace";
+  ctx.fillText("ENRIQCLASSROOM ESD ANTI-STATIC WORKBENCH MAT · STATION 01 / 02", 48, 972);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createIHSLabelTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#d8e0ea";
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = "#94a3b8";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10, 10, 236, 236);
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "bold 34px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("RYZEN", 128, 105);
+  ctx.fillStyle = "#f56642";
+  ctx.font = "bold 22px monospace";
+  ctx.fillText("7 9800X3D", 128, 142);
+  ctx.fillStyle = "#475569";
+  ctx.font = "16px monospace";
+  ctx.fillText("ENRIQ LAB", 128, 185);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createMeshGrilleTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#141e30";
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = "#040711";
+  const stepX = 12, stepY = 10;
+  for (let y = 0; y < 256; y += stepY) {
+    const offset = (Math.floor(y / stepY) % 2) * (stepX / 2);
+    for (let x = 0; x < 256; x += stepX) {
+      ctx.beginPath();
+      ctx.arc(x + offset, y, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Complete PBR Material Library (Including flame & meshGrille!)
+const pbrMat = (color, roughness = 0.45, metalness = 0.1, extra = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+
+const materials = {
+  pcb: pbrMat("#111b2a", 0.55, 0.18, { map: createPCBTexture() }),
+  pcbDark: pbrMat("#0a101d", 0.65, 0.2),
+  pcbSubstrate: pbrMat("#0d5c46", 0.45, 0.25),
+  black: pbrMat("#0b1120", 0.4, 0.45),
+  caseFrame: pbrMat("#0f172a", 0.36, 0.68),
+  caseInterior: pbrMat("#0a0f1e", 0.52, 0.55),
+  meshGrille: pbrMat("#1e293b", 0.48, 0.72, { map: createMeshGrilleTexture() }),
+  gunmetal: pbrMat("#1e293b", 0.32, 0.78),
+  metal: pbrMat("#94a3b8", 0.22, 0.88),
+  steel: pbrMat("#cbd5e1", 0.18, 0.92),
+  heatsink: pbrMat("#334155", 0.28, 0.85),
+  silver: pbrMat("#e2e8f0", 0.16, 0.9),
+  ihsTop: pbrMat("#e2e8f0", 0.2, 0.82, { map: createIHSLabelTexture() }),
+  gold: pbrMat("#fbbf24", 0.16, 0.95),
+  copper: pbrMat("#d97706", 0.24, 0.92),
+  white: pbrMat("#f8fafc", 0.3, 0.2),
+  flame: pbrMat("#f56642", 0.28, 0.35, { emissive: "#c93f1d", emissiveIntensity: 0.35 }),
+  royal: pbrMat("#1d24d8", 0.3, 0.5, { emissive: "#0202a8", emissiveIntensity: 0.3 }),
+  thermal: pbrMat("#94a3b8", 0.85, 0.05),
+  fan: pbrMat("#111827", 0.4, 0.35),
+  matSurface: pbrMat("#07102c", 0.8, 0.05, { map: createMatGridTexture() }),
+  rgb: new THREE.MeshStandardMaterial({
+    color: "#38bdf8",
+    emissive: "#0284c7",
+    emissiveIntensity: 2.2,
+    roughness: 0.2,
+    metalness: 0.3
+  }),
+  rgbFlame: new THREE.MeshStandardMaterial({
+    color: "#f56642",
+    emissive: "#f56642",
+    emissiveIntensity: 2.0,
+    roughness: 0.2,
+    metalness: 0.3
+  }),
+  glass: new THREE.MeshPhysicalMaterial({
+    color: "#bae6fd",
+    roughness: 0.05,
+    metalness: 0.05,
+    transmission: 0.92,
+    transparent: true,
+    opacity: 0.22,
+    thickness: 0.35,
+    ior: 1.52,
+    depthWrite: false
+  }),
+  ghost: new THREE.MeshStandardMaterial({
+    color: "#38bdf8",
+    emissive: "#0284c7",
+    emissiveIntensity: 1.8,
+    transparent: true,
+    opacity: 0.42,
+    wireframe: true
+  })
+};
+
+// =============================================================================
+// 3. REMODELED 3D HARDWARE ARCHITECTURE & ESD WORKBENCH
+// =============================================================================
+
+const root = new THREE.Group();
+scene.add(root);
+
+// ESD Anti-Static Engineering Workbench Surface
+const workbenchGroup = new THREE.Group();
+root.add(workbenchGroup);
+const esdMat = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.12, 9.2), materials.matSurface);
+esdMat.position.set(0, -0.22, 0);
+esdMat.receiveShadow = true;
+workbenchGroup.add(esdMat);
+
+// Component Tray Slots on Left & Side of Workbench (Sized & Aligned Flush with Components)
+const trayPadMat = pbrMat("#0c1638", 0.7, 0.2);
+const trayRimMat = pbrMat("#1e3a8a", 0.4, 0.6);
+for (const [tx, tz, tw, td] of [
+  [-3.35, 1.55, 1.35, 1.25],
+  [-3.35, 0.15, 1.35, 1.68],
+  [-3.35, -1.10, 1.72, 0.72],
+  [-3.35, -2.15, 1.55, 1.45],
+  [2.95, -1.45, 1.84, 1.80],
+  [2.95, 1.15, 1.55, 2.15]
+]) {
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(tw, 0.04, td), trayPadMat);
+  pad.position.set(tx, -0.14, tz);
+  pad.receiveShadow = true;
+  workbenchGroup.add(pad);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.04, 0.025, td + 0.04), trayRimMat);
+  rim.position.set(tx, -0.15, tz);
+  workbenchGroup.add(rim);
+}
+
+const assembly = new THREE.Group();
+root.add(assembly);
+const board = new THREE.Group();
+assembly.add(board);
+const chassis = new THREE.Group();
+root.add(chassis);
+
+const boardMountMatrix = new THREE.Matrix4().makeBasis(
+  new THREE.Vector3(0, 0, 1),
+  new THREE.Vector3(1, 0, 0),
+  new THREE.Vector3(0, 1, 0)
+);
+const boardMountOrientation = new THREE.Quaternion().setFromRotationMatrix(boardMountMatrix);
+
+const interactive = [];
+const proxyHitboxes = [];
+const spinningFanRotors = [];
+
+function box(parent, name, size, position, material, options = {}) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+  mesh.name = name;
+  mesh.position.set(...position);
+  mesh.castShadow = options.castShadow !== false;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  if (options.partId) {
+    mesh.userData.partId = options.partId;
+    interactive.push(mesh);
+  }
+  return mesh;
+}
+
+function cylinder(parent, name, radius, height, position, material, segments = 28, rotation = [0, 0, 0]) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, segments), material);
+  mesh.name = name;
+  mesh.position.set(...position);
+  mesh.rotation.set(...rotation);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+function torus(parent, name, radius, tube, position, material, rotation = [0, 0, 0]) {
+  const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 12, 36), material);
+  mesh.name = name;
+  mesh.position.set(...position);
+  mesh.rotation.set(...rotation);
+  parent.add(mesh);
+  return mesh;
+}
+
+function sphere(parent, name, radius, position, material) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 10), material);
+  m.name = name;
+  m.position.set(...position);
+  parent.add(m);
+  return m;
+}
+
+// Helper to build a realistic axial fan with spinning blades along any axis ("z", "y", or "x")
+function createAxialFan(parent, radius, depth, position, bladeCount = 7, axis = "z") {
+  const fanGroup = new THREE.Group();
+  fanGroup.position.set(...position);
+  if (axis === "y") fanGroup.rotation.x = Math.PI / 2;
+  else if (axis === "x") fanGroup.rotation.y = Math.PI / 2;
+  parent.add(fanGroup);
+
+  const rotor = new THREE.Group();
+  fanGroup.add(rotor);
+  spinningFanRotors.push(rotor);
+
+  // Center hub
+  cylinder(rotor, "Fan Hub", radius * 0.34, depth * 0.85, [0, 0, 0], materials.gunmetal, 20, [Math.PI / 2, 0, 0]);
+  cylinder(rotor, "Fan Hub Cap", radius * 0.2, depth * 0.9, [0, 0, 0], materials.silver, 16, [Math.PI / 2, 0, 0]);
+
+  // Angled Fan Blades
+  for (let i = 0; i < bladeCount; i++) {
+    const angle = (i / bladeCount) * Math.PI * 2;
+    const bladePivot = new THREE.Group();
+    bladePivot.rotation.z = angle;
+    rotor.add(bladePivot);
+
+    const blade = box(bladePivot, "Fan Blade", [radius * 0.24, radius * 0.58, depth * 0.18], [0, radius * 0.58, 0], materials.fan, { castShadow: false });
+    blade.rotation.y = 0.42;
+  }
+  return fanGroup;
+}
+
+// Motherboard Layout Coordinates
+const boardFootprint = { width: 4.88, depth: 6.1, mountScale: 0.54, thickness: 0.20 };
+const boardZones = {
+  cpu: { x: -0.25, z: 1.55 },
+  dimmX: [0.85, 1.18, 1.51, 1.84],
+  dimmZ: 1.35,
+  pcieX16: { x: -0.72, z: -0.48 },
+  m2: { x: -0.2, z: -1.15 },
+  chipset: { x: 1.45, z: -2.25 },
+  cpuPower: { x: -1.75, z: 2.75 },
+  atxPower: { x: 2.05, z: 1.85 },
+  rearIOX: -2.4
+};
+
+// Authentic ATX Mid-Tower Motherboard Tray Mount Position
+const boardMountPosition = new THREE.Vector3(-0.75, 2.90, -2.47 - boardZones.rearIOX * boardFootprint.mountScale);
+
+function boardLocalToCase(x, y, z) {
+  return new THREE.Vector3(
+    boardMountPosition.x + y * boardFootprint.mountScale,
+    boardMountPosition.y + z * boardFootprint.mountScale,
+    boardMountPosition.z + x * boardFootprint.mountScale
+  );
+}
+
+// 3.1 ATX Motherboard PCB & Silkscreen Traces
+box(board, "X870 ATX Motherboard PCB", [boardFootprint.width, 0.20, boardFootprint.depth], [0, 0, 0], materials.pcb, { partId: "board" });
+box(board, "Motherboard Rear Armor Backplate", [4.76, 0.06, 5.98], [0, -0.13, 0], materials.pcbDark);
+
+// Rear I/O Aluminum Shroud & Detailed Port Clusters (Aligned with Chassis Rear I/O Window at Z = -2.55)
+box(board, "Rear I/O Armor Shroud", [0.68, 0.52, 2.35], [-2.05, 0.36, 1.45], materials.gunmetal);
+box(board, "Rear I/O Integrated Shield Plate", [0.04, 0.56, 2.38], [-2.42, 0.36, 1.45], materials.black);
+box(board, "Rear I/O RGB Accent Strip", [0.06, 0.05, 2.15], [-1.72, 0.62, 1.45], materials.rgbFlame);
+// Top Stack: BIOS Flashback, HDMI 2.1, DisplayPort & USB4 Type-C
+box(board, "USB-C & HDMI I/O Stack", [0.24, 0.40, 0.48], [-2.33, 0.31, 2.18], materials.steel);
+box(board, "HDMI 2.1 Port Insert", [0.05, 0.14, 0.16], [-2.45, 0.38, 2.26], materials.black);
+box(board, "USB4 Type-C Port Insert", [0.05, 0.08, 0.14], [-2.45, 0.22, 2.08], materials.silver);
+// Center Stack: 2.5G RJ45 LAN + 4× USB 3.2 Gen2 Type-A Ports
+box(board, "2.5G LAN & USB 3.2 Stack", [0.24, 0.44, 0.56], [-2.33, 0.33, 1.54], materials.steel);
+box(board, "2.5G RJ45 Ethernet Jack", [0.06, 0.18, 0.18], [-2.45, 0.43, 1.66], materials.flame);
+box(board, "USB 3.2 Dual Blue Insert", [0.06, 0.18, 0.16], [-2.45, 0.22, 1.66], materials.royal);
+box(board, "USB 3.2 Dual Red 10G Insert", [0.06, 0.32, 0.16], [-2.45, 0.32, 1.40], materials.flame);
+// Wi-Fi 7 Dual Gold SMA Antenna Module
+box(board, "Wi-Fi 7 RF Shield Block", [0.22, 0.34, 0.32], [-2.33, 0.28, 1.04], materials.steel);
+cylinder(board, "Wi-Fi 7 SMA Gold Jack 1", 0.038, 0.10, [-2.46, 0.35, 1.04], materials.gold, 16, [0, 0, Math.PI / 2]);
+cylinder(board, "Wi-Fi 7 SMA Gold Jack 2", 0.038, 0.10, [-2.46, 0.21, 1.04], materials.gold, 16, [0, 0, Math.PI / 2]);
+// Bottom Stack: 7.1 Gold Audio Jacks & Optical S/PDIF
+box(board, "7.1 Audio & S/PDIF Block", [0.24, 0.34, 0.42], [-2.33, 0.28, 0.58], materials.gunmetal);
+for (const [ay, az] of [[0.35, 0.70], [0.21, 0.70], [0.35, 0.56], [0.21, 0.56], [0.28, 0.43]]) {
+  cylinder(board, "7.1 Gold 3.5mm Audio Jack", 0.036, 0.08, [-2.46, ay, az], materials.gold, 16, [0, 0, Math.PI / 2]);
+}
+
+// Copper High-Speed Bus Traces
+const traceMaterial = pbrMat("#d97706", 0.35, 0.75);
+function addCopperRoute(points) {
+  for (let i = 1; i < points.length; i++) {
+    const [x1, z1] = points[i - 1];
+    const [x2, z2] = points[i];
+    const dx = x2 - x1, dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const trace = box(board, "PCIe / Memory Signal Trace", [0.032, 0.014, len], [(x1 + x2) / 2, 0.106, (z1 + z2) / 2], traceMaterial, { castShadow: false });
+    trace.rotation.y = Math.atan2(dx, dz);
+  }
+}
+[
+  [[-1.9, 2.7], [-1.75, 2.7], [-1.75, 2.35]],
+  [[-0.2, 1.5], [0.48, 1.5], [0.48, 0.85], [0.48, 0.15]],
+  [[0.4, -0.7], [0.4, -1.45], [0.85, -1.45]],
+  [[1.05, 0.75], [1.35, 0.75], [1.35, 0.15]],
+  [[-1.55, -0.35], [-1.15, -0.35], [-1.15, -1.55]]
+].forEach(addCopperRoute);
+
+// 9 Motherboard Mounting Standoff Screws + Gold Grounding Rings (Matches 9 Chassis Brass Standoffs)
+const boardMountScrews = [];
+for (const x of [-2.16, 0, 2.16]) {
+  for (const z of [-2.72, 0, 2.72]) {
+    torus(board, "Grounding Pad Ring", 0.11, 0.018, [x, 0.105, z], materials.gold, [Math.PI / 2, 0, 0]);
+    const screw = cylinder(board, "Motherboard Standoff Screw", 0.085, 0.07, [x, 0.16, z], materials.silver, 14);
+    screw.visible = false;
+    boardMountScrews.push(screw);
+  }
+}
+
+// 3.2 AM5 LGA1718 CPU Socket, Open Perimeter Retention Cavity & Hollow Hinged Load Plate
+const cpuX = boardZones.cpu.x, cpuZ = boardZones.cpu.z;
+box(board, "AM5 Socket Base Housing", [1.32, 0.10, 1.32], [cpuX, 0.15, cpuZ], materials.black);
+// 4-Sided Socket Retention Pocket Frame (Exposes the 144 Gold LGA Contact Pads Inside!)
+box(board, "Socket Pocket Left Wall", [0.12, 0.08, 1.24], [cpuX - 0.56, 0.24, cpuZ], materials.steel);
+box(board, "Socket Pocket Right Wall", [0.12, 0.08, 1.24], [cpuX + 0.56, 0.24, cpuZ], materials.steel);
+box(board, "Socket Pocket Top Wall", [1.00, 0.08, 0.12], [cpuX, 0.24, cpuZ + 0.56], materials.steel);
+box(board, "Socket Pocket Bottom Wall", [1.00, 0.08, 0.12], [cpuX, 0.24, cpuZ - 0.56], materials.steel);
+// AM5 Cooler Mounting Backplate Posts on Motherboard (Top & Bottom of Socket)
+for (const [bx, bz] of [[cpuX - 0.56, cpuZ - 0.78], [cpuX + 0.56, cpuZ - 0.78], [cpuX - 0.56, cpuZ + 0.78], [cpuX + 0.56, cpuZ + 0.78]]) {
+  cylinder(board, "AM5 Cooler Standoff Post", 0.06, 0.14, [bx, 0.17, bz], materials.gunmetal, 16);
+}
+// Pin-1 corner gold triangle indicator on socket
+box(board, "Socket Pin-1 Indicator", [0.14, 0.02, 0.14], [cpuX - 0.54, 0.285, cpuZ + 0.54], materials.gold);
+for (let row = 0; row < 12; row++) {
+  for (let col = 0; col < 12; col++) {
+    sphere(board, "LGA Gold Contact Pad", 0.013, [cpuX - 0.44 + col * 0.08, 0.212, cpuZ - 0.44 + row * 0.08], materials.gold);
+  }
+}
+
+// Articulated Open-Window Load Plate (Frames the CPU Nickel IHS When Closed!) & Locking Lever
+const cpuLoadPlatePivot = new THREE.Group();
+cpuLoadPlatePivot.position.set(cpuX, 0.325, cpuZ - 0.58);
+board.add(cpuLoadPlatePivot);
+box(cpuLoadPlatePivot, "LGA Load Plate Left Rail", [0.13, 0.032, 1.16], [-0.455, 0, 0.58], materials.silver);
+box(cpuLoadPlatePivot, "LGA Load Plate Right Rail", [0.13, 0.032, 1.16], [0.455, 0, 0.58], materials.silver);
+box(cpuLoadPlatePivot, "LGA Load Plate Hinge Bar", [0.78, 0.032, 0.13], [0, 0, 0.065], materials.silver);
+box(cpuLoadPlatePivot, "LGA Load Plate Front Clamp Bar", [0.78, 0.032, 0.13], [0, 0, 1.095], materials.silver);
+box(cpuLoadPlatePivot, "LGA Load Plate Front Tongue", [0.26, 0.032, 0.08], [0, -0.01, 1.19], materials.steel);
+
+const cpuLeverPivot = new THREE.Group();
+cpuLeverPivot.position.set(cpuX + 0.65, 0.31, cpuZ - 0.56);
+board.add(cpuLeverPivot);
+box(cpuLeverPivot, "LGA Locking Cam Bar", [0.58, 0.045, 0.05], [-0.32, 0, 0], materials.steel, { partId: "cpuLever" });
+box(cpuLeverPivot, "LGA Locking Arm Shaft", [0.055, 0.055, 1.18], [0, 0, 0.58], materials.steel, { partId: "cpuLever" });
+box(cpuLeverPivot, "LGA Lever Handle", [0.14, 0.08, 0.16], [0.05, 0.02, 1.16], materials.flame, { partId: "cpuLever" });
+
+// Remodeled Ryzen 7 9800X3D Processor (Seats Directly Inside the AM5 Socket Cavity under the Load Plate!)
+const cpu = new THREE.Group();
+cpu.name = "AMD Ryzen 7 9800X3D Processor";
+box(cpu, "CPU Multilayer Green-Teal Substrate", [0.94, 0.06, 0.94], [0, 0, 0], materials.pcbSubstrate);
+box(cpu, "CPU IHS Nickel Heatspreader", [0.75, 0.065, 0.75], [0, 0.062, 0], materials.ihsTop);
+// SMD peripheral capacitors around IHS
+for (const side of [-0.42, 0.42]) {
+  for (let c = -0.24; c <= 0.24; c += 0.12) {
+    box(cpu, "CPU SMD Capacitor", [0.04, 0.022, 0.022], [c, 0.042, side], materials.gold, { castShadow: false });
+    box(cpu, "CPU SMD Capacitor", [0.022, 0.022, 0.04], [side, 0.042, c], materials.gold, { castShadow: false });
+  }
+}
+box(cpu, "CPU Pin-1 Golden Triangle", [0.13, 0.015, 0.13], [-0.39, 0.036, 0.39], materials.gold);
+const thermalCompound = cylinder(cpu, "Thermal Interface Compound", 0.14, 0.018, [0, 0.102, 0], materials.thermal, 28);
+thermalCompound.visible = false;
+cpu.userData.partId = "cpu";
+cpu.position.set(cpuX, 0.285, cpuZ);
+assembly.add(cpu);
+
+// 16-Phase VRM Power Delivery Chokes, Capacitors & Finned Heatsinks
+for (let p = 0; p < 8; p++) {
+  box(board, "VRM Ferrite Choke", [0.14, 0.12, 0.14], [-1.02, 0.16, 0.88 + p * 0.17], materials.gunmetal);
+  cylinder(board, "Solid State Cap", 0.045, 0.13, [-0.86, 0.16, 0.88 + p * 0.17], materials.silver, 14);
+}
+for (const [x, width] of [[-1.38, 0.48], [0.52, 0.34]]) {
+  box(board, "VRM Anodized Heatsink Block", [width, 0.34, 1.42], [x, 0.28, 1.52], materials.heatsink);
+  for (let fin = 0; fin < 7; fin++) {
+    box(board, "VRM Cooling Fin", [0.035, 0.14, 1.36], [x - width / 2 + 0.04 + fin * (width - 0.08) / 6, 0.51, 1.52], materials.silver);
+  }
+}
+
+// 3.3 DDR5 DIMM Slots, Animated Retention Clips & Dual-Channel Memory Kit
+const ramLatchPivots = [];
+const dimmZs = boardZones.dimmX;
+const activeDimmSlots = [1, 3]; // A2 & B2
+const ramModuleWidth = 1.48, ramModuleHeight = 0.76, ramModuleThickness = 0.095;
+const ramModuleCenters = activeDimmSlots.map((idx) => dimmZs[idx]);
+const ramSlotSurfaceY = 0.24;
+const ramCenterZ = boardZones.dimmZ;
+const ramCenterX = (ramModuleCenters[0] + ramModuleCenters[1]) / 2;
+const ramSeatX = ramCenterX;
+const ramSocketInsertionDepth = 0.025;
+
+for (let i = 0; i < dimmZs.length; i++) {
+  const x = dimmZs[i];
+  const isPrimary = (i === 1 || i === 3);
+  const slotMat = isPrimary ? materials.royal : materials.gunmetal;
+  box(board, `DDR5 DIMM Slot ${i + 1}`, [0.13, 0.13, ramModuleWidth + 0.12], [x, 0.17, ramCenterZ], slotMat);
+  box(board, "DIMM Key Bridge", [0.135, 0.05, 0.06], [x, 0.23, ramCenterZ + 0.12], materials.black);
+  box(board, "DIMM Gold Contacts", [0.09, 0.025, ramModuleWidth], [x, 0.24, ramCenterZ], isPrimary ? materials.gold : materials.heatsink);
+
+  for (const [sideIndex, z] of [ramCenterZ - ramModuleWidth / 2 - 0.06, ramCenterZ + ramModuleWidth / 2 + 0.06].entries()) {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, 0.24, z);
+    // Start open on primary channels A2 & B2
+    if (isPrimary) pivot.rotation.x = (sideIndex === 0 ? -0.42 : 0.42);
+    board.add(pivot);
+    box(pivot, "DIMM Retention Clip", [0.11, 0.18, 0.09], [0, 0.06, 0], isPrimary ? materials.flame : materials.white);
+    ramLatchPivots.push({ pivot, slotIndex: i, sideIndex, isPrimary });
+  }
+}
+
+function setRamLatchesClosed(closed) {
+  for (const item of ramLatchPivots) {
+    if (!item.isPrimary) continue;
+    const targetAngle = closed ? 0 : (item.sideIndex === 0 ? -0.42 : 0.42);
+    new SimpleTween(item.pivot.rotation).to({ x: targetAngle }, 450).easing(SimpleTween.Easing.Back.Out).start();
+  }
+}
+
+function buildRamAssembly() {
+  const g = new THREE.Group();
+  g.name = "32GB DDR5-6400 Dual-Channel RAM Kit";
+  for (let n = 0; n < 2; n++) {
+    const mod = new THREE.Group();
+    const x = ramModuleCenters[n] - ramCenterX;
+    box(mod, `DDR5 DIMM ${n + 1} PCB`, [ramModuleThickness * 0.7, ramModuleHeight, ramModuleWidth], [0, 0, 0], materials.pcbDark);
+    for (const side of [-1, 1]) {
+      box(mod, "Anodized Aluminum Heatspreader", [0.022, ramModuleHeight - 0.14, ramModuleWidth - 0.03], [side * (ramModuleThickness / 2), -0.01, 0], materials.gunmetal);
+      box(mod, "Heatspreader Accent Trim", [0.026, 0.08, ramModuleWidth - 0.18], [side * (ramModuleThickness / 2 + 0.003), 0.12, 0], materials.silver);
+    }
+    box(mod, `DDR5 ARGB Light Bar ${n + 1}`, [ramModuleThickness + 0.02, 0.075, ramModuleWidth - 0.02], [0, ramModuleHeight / 2 + 0.01, 0], materials.rgb);
+    for (let c = 0; c < 18; c++) {
+      if (c === 10) continue; // DDR5 Key Notch
+      box(mod, "Gold Edge Finger", [0.015, 0.075, 0.04], [0, -ramModuleHeight / 2 + 0.01, -0.66 + c * 0.078], materials.gold, { castShadow: false });
+    }
+    mod.position.set(x, 0, 0);
+    g.add(mod);
+  }
+  g.userData.partId = "ram";
+  g.position.set(ramSeatX, ramSlotSurfaceY + ramModuleHeight / 2 - ramSocketInsertionDepth, ramCenterZ);
+  assembly.add(g);
+  return g;
+}
+const ram = buildRamAssembly();
+
+// 3.4 M.2 PCIe 5.0 NVMe Socket, SSD, Standoff Screw & Finned Thermal Shield
+const m2X = boardZones.m2.x, m2Z = boardZones.m2.z;
+box(board, "M.2 Key-M PCIe 5.0 Slot", [0.18, 0.13, 0.36], [m2X - 0.75, 0.17, m2Z], materials.black);
+box(board, "M.2 Key-M Connector Lip", [0.06, 0.04, 0.32], [m2X - 0.72, 0.24, m2Z], materials.gunmetal);
+cylinder(board, "M.2 Brass Standoff Post", 0.058, 0.12, [m2X + 0.76, 0.16, m2Z], materials.gold, 16);
+
+const m2Shield = new THREE.Group();
+m2Shield.name = "M.2 Aluminum Thermal Shield";
+box(m2Shield, "M.2 Thermal Interface Pad", [1.54, 0.02, 0.32], [0, -0.065, 0], materials.thermal);
+box(m2Shield, "M.2 Heatsink Body", [1.74, 0.11, 0.42], [0, 0, 0], materials.heatsink, { partId: "shield" });
+box(m2Shield, "M.2 Shield Accent Line", [1.56, 0.02, 0.08], [0, 0.065, 0], materials.flame, { partId: "shield" });
+for (let i = 0; i < 6; i++) {
+  box(m2Shield, "Shield Cooling Fin", [0.04, 0.045, 0.36], [-0.55 + i * 0.22, 0.075, 0], materials.silver);
+}
+cylinder(m2Shield, "Shield Captive Screw L", 0.042, 0.03, [-0.78, 0.06, 0], materials.silver, 14);
+cylinder(m2Shield, "Shield Captive Screw R", 0.042, 0.03, [0.78, 0.06, 0], materials.silver, 14);
+m2Shield.position.set(m2X, 0.35, m2Z);
+assembly.add(m2Shield);
+
+const m2Screw = cylinder(board, "M.2 Standoff Retention Screw", 0.065, 0.04, [m2X + 0.76, 0.275, m2Z], materials.silver, 16);
+m2Screw.visible = false;
+
+const ssd = new THREE.Group();
+ssd.name = "2TB PCIe 5.0 NVMe M.2 SSD";
+box(ssd, "NVMe 2280 PCB", [1.50, 0.04, 0.28], [0, 0, 0], materials.pcbDark);
+box(ssd, "PCIe 5.0 Controller Die", [0.24, 0.038, 0.22], [-0.42, 0.036, 0], materials.silver);
+box(ssd, "LPDDR4 DRAM Cache", [0.14, 0.032, 0.18], [-0.14, 0.034, 0], materials.black);
+box(ssd, "3D TLC NAND Flash 1", [0.28, 0.035, 0.22], [0.16, 0.034, 0], materials.black);
+box(ssd, "3D TLC NAND Flash 2", [0.28, 0.035, 0.22], [0.48, 0.034, 0], materials.black);
+box(ssd, "Gold M-Key Edge Connector", [0.12, 0.025, 0.24], [-0.72, -0.005, 0], materials.gold);
+cylinder(ssd, "M.2 Standoff Ground Half-Ring", 0.055, 0.044, [0.75, 0, 0], materials.gold, 16);
+ssd.userData.partId = "ssd";
+ssd.position.set(m2X, 0.242, m2Z);
+assembly.add(ssd);
+
+// 3.5 Dual-Tower 6-Heatpipe CPU Air Cooler (True Front-to-Rear Airflow Alignment & AM5 Bracket Contact)
+const cooler = new THREE.Group();
+cooler.name = "Dual-Tower 6-Heatpipe CPU Air Cooler";
+// Coldplate Base (Bottom at local Y = -0.06 -> contacts CPU IHS top at Y = 0.38 when cooler is at Y = 0.44)
+box(cooler, "Copper-Nickel Coldplate Base", [0.76, 0.12, 0.76], [0, 0, 0], materials.silver);
+box(cooler, "Copper Base Microfin Block", [0.68, 0.06, 0.68], [0, 0.08, 0], materials.copper);
+// AM5 Spring-Screw Mounting Brackets Anchoring to Motherboard Socket Posts (Z = ±0.78)
+box(cooler, "AM5 Mounting Crossbar", [0.22, 0.04, 1.66], [0, 0.09, 0], materials.steel);
+for (const [bx, bz] of [[-0.56, -0.78], [0.56, -0.78], [-0.56, 0.78], [0.56, 0.78]]) {
+  box(cooler, "AM5 Mounting Bracket Arm", [0.58, 0.035, 0.14], [bx * 0.5, 0.06, bz], materials.steel);
+  cylinder(cooler, "AM5 Spring Tension Screw", 0.055, 0.22, [bx, -0.08, bz], materials.silver, 14);
+}
+// 6 Copper Heatpipes & 2 Fin Towers Aligned for Front-to-Rear Case Airflow (+X Intake -> -X Rear Exhaust)
+for (let hp = 0; hp < 6; hp++) {
+  const hpZ = -0.35 + hp * 0.14;
+  cylinder(cooler, "Copper Heatpipe Tower 1", 0.038, 1.38, [-0.34, 0.72, hpZ], materials.copper, 16);
+  cylinder(cooler, "Copper Heatpipe Tower 2", 0.038, 1.38, [0.28, 0.72, hpZ], materials.copper, 16);
+  sphere(cooler, "Heatpipe Cap T1", 0.042, [-0.34, 1.42, hpZ], materials.copper);
+  sphere(cooler, "Heatpipe Cap T2", 0.042, [0.28, 1.42, hpZ], materials.copper);
+}
+for (let fin = 0; fin < 22; fin++) {
+  const fy = 0.22 + fin * 0.052;
+  box(cooler, "Rear Tower Aluminum Fin", [0.42, 0.016, 1.08], [-0.34, fy, 0], materials.silver);
+  box(cooler, "Front Tower Aluminum Fin", [0.42, 0.016, 1.08], [0.28, fy, 0], materials.silver);
+}
+box(cooler, "Rear Tower Top Armor Plate", [0.44, 0.035, 1.10], [-0.34, 1.38, 0], materials.gunmetal);
+box(cooler, "Front Tower Top Armor Plate", [0.44, 0.035, 1.10], [0.28, 1.38, 0], materials.gunmetal);
+box(cooler, "Top Armor Flame Strip 1", [0.06, 0.04, 0.96], [-0.34, 1.385, 0], materials.flame);
+box(cooler, "Top Armor Flame Strip 2", [0.06, 0.04, 0.96], [0.28, 1.385, 0], materials.flame);
+// Dual 120mm PWM Push-Pull Fans (Mounted Along X Axis: Front Intake Fan at +X, Center Fan Between Towers)
+for (const fx of [-0.03, 0.60]) {
+  box(cooler, "Cooler 120mm Fan Shroud", [0.18, 1.12, 1.12], [fx, 0.78, 0], materials.black);
+  torus(cooler, "Cooler Fan ARGB Ring", 0.43, 0.024, [fx + 0.09, 0.78, 0], materials.rgb, [0, Math.PI / 2, 0]);
+  createAxialFan(cooler, 0.41, 0.15, [fx, 0.78, 0], 9, "x");
+}
+
+cooler.userData.partId = "cooler";
+cooler.position.set(cpuX, 0.44, cpuZ);
+assembly.add(cooler);
+
+// 3.6 PCIe 5.0 x16 Slot, Secondary Slots, Chipset & Power Headers
+const pcieX = boardZones.pcieX16.x, pcieZ = boardZones.pcieX16.z;
+box(board, "PCIe 5.0 x16 Steel-Armored Slot", [1.94, 0.13, 0.22], [pcieX, 0.19, pcieZ], materials.steel);
+box(board, "PCIe x16 Slot Channel", [1.80, 0.07, 0.10], [pcieX, 0.28, pcieZ], materials.black);
+for (let pin = 0; pin < 22; pin++) {
+  box(board, "PCIe Gold Pin", [0.032, 0.02, 0.02], [pcieX - 0.78 + pin * 0.074, 0.32, pcieZ], materials.gold, { castShadow: false });
+}
+const latchPivot = new THREE.Group();
+latchPivot.position.set(pcieX + 1.02, 0.26, pcieZ);
+board.add(latchPivot);
+box(latchPivot, "PCIe Quick-Release Retention Latch", [0.18, 0.12, 0.34], [0, 0, 0], materials.flame, { partId: "latch" });
+
+// Secondary PCIe x4 / x16 slots
+box(board, "PCIe 4.0 x16 Secondary Slot", [1.94, 0.11, 0.2], [pcieX, 0.18, -1.95], materials.gunmetal);
+box(board, "PCIe 4.0 x4 Expansion Slot", [0.85, 0.11, 0.18], [-1.25, 0.18, -2.5], materials.gunmetal);
+
+// PCH X870 Chipset Armor, CMOS Battery & Q-Code Diagnostic Display
+box(board, "X870 PCH Chipset Heatsink", [1.05, 0.2, 0.95], [boardZones.chipset.x, 0.22, boardZones.chipset.z], materials.gunmetal);
+box(board, "Chipset ARGB Accent Bar", [0.85, 0.03, 0.12], [boardZones.chipset.x, 0.33, boardZones.chipset.z], materials.rgb);
+cylinder(board, "CR2032 CMOS Battery", 0.22, 0.05, [0.45, 0.14, -1.95], materials.silver, 24);
+box(board, "Q-Code POST Diagnostic LED", [0.38, 0.12, 0.26], [1.85, 0.18, -0.75], materials.black);
+box(board, "Q-Code Active Segment", [0.22, 0.02, 0.14], [1.85, 0.25, -0.75], materials.rgbFlame);
+box(board, "24-Pin ATX Power Header", [0.32, 0.32, 0.86], [boardZones.atxPower.x, 0.22, boardZones.atxPower.z], materials.black);
+box(board, "8-Pin EPS 12V CPU Header", [0.48, 0.22, 0.32], [boardZones.cpuPower.x, 0.2, boardZones.cpuPower.z], materials.black);
+
+// 3.7 Station 02: Authentic Real-World ATX Mid-Tower PC Chassis
+// Proportions: Width X = 2.44 (-1.22..+1.22), Height Y = 4.96 (0..4.96), Depth Z = 5.20 (-2.60 Rear .. +2.60 Front)
+
+// A. 4 Machined Aluminum & Rubber Anti-Vibration Case Feet
+for (const fx of [-0.94, 0.94]) {
+  for (const fz of [-2.18, 2.18]) {
+    cylinder(chassis, "Case Rubber Foot Pad", 0.22, 0.14, [fx, 0.07, fz], materials.black, 24);
+    cylinder(chassis, "Case Aluminum Foot Ring", 0.24, 0.06, [fx, 0.17, fz], materials.silver, 24);
+  }
+}
+
+// B. Chassis Bottom Base Floor & PSU Dust Filter
+box(chassis, "Chassis Bottom Base Plate", [2.44, 0.10, 5.20], [0, 0.25, 0], materials.caseFrame);
+box(chassis, "Bottom PSU Intake Dust Filter", [1.35, 0.02, 1.65], [0, 0.20, -1.60], materials.meshGrille);
+
+// C. 4 Structural Vertical Corner Pillars & Horizontal Frame Rails
+for (const [px, pz] of [[-1.16, -2.54], [1.16, -2.54], [-1.16, 2.54], [1.16, 2.54]]) {
+  box(chassis, "Chassis Corner Structural Pillar", [0.12, 4.62, 0.12], [px, 2.58, pz], materials.caseFrame);
+}
+for (const [rx, ry] of [[-1.16, 4.86], [1.16, 4.86], [1.16, 0.32]]) {
+  box(chassis, "Chassis Longitudinal Frame Rail", [0.10, 0.10, 5.04], [rx, ry, 0], materials.caseFrame);
+}
+
+// D. Right Solid Steel Side Panel (Rear Cable-Management Cover at X = -1.20)
+box(chassis, "Right Steel Side Panel", [0.05, 4.56, 5.04], [-1.20, 2.58, 0], materials.caseFrame);
+
+// E. Internal Motherboard Tray & Cable Management Partition (X = -0.88)
+// Lower tray section below CPU cutout
+box(chassis, "Motherboard Tray Lower Section", [0.06, 2.05, 4.15], [-0.88, 2.22, -0.45], materials.caseInterior);
+// Upper tray section around CPU cooler backplate service window
+box(chassis, "Motherboard Tray Top Strip", [0.06, 0.62, 4.15], [-0.88, 4.52, -0.45], materials.caseInterior);
+box(chassis, "Motherboard Tray Rear Pillar", [0.06, 1.00, 0.62], [-0.88, 3.72, -2.22], materials.caseInterior);
+box(chassis, "Motherboard Tray Front Section", [0.06, 1.00, 2.15], [-0.88, 3.72, 0.55], materials.caseInterior);
+// Angled Cable Management Concealment Bar (NZXT / Corsair style)
+box(chassis, "Cable Management Concealment Bar", [0.16, 3.62, 0.28], [-0.80, 3.00, 0.42], materials.gunmetal);
+box(chassis, "Cable Bar Brand Accent Strip", [0.02, 3.45, 0.04], [-0.71, 3.00, 0.42], materials.flame);
+
+// 3 Vertical Rubber Cable Routing Grommets (Aligned Along Front Edge of Motherboard at Z = +0.26) + Top EPS Grommet
+for (const gy of [1.85, 2.88, 3.90]) {
+  box(chassis, "Vertical Rubber Cable Grommet", [0.08, 0.56, 0.22], [-0.86, gy, 0.26], materials.black);
+}
+box(chassis, "Top EPS 8-Pin Rubber Grommet", [0.08, 0.22, 0.44], [-0.86, 4.66, -2.12], materials.black);
+
+// 9 Hexagonal Brass Motherboard Standoffs on Tray (X = -0.85 to -0.75)
+for (const x of [-2.16, 0, 2.16]) {
+  for (const z of [-2.72, 0, 2.72]) {
+    cylinder(chassis, "Chassis Brass Standoff", 0.065, 0.14, boardLocalToCase(x, -0.14, z).toArray(), materials.gold, 6, [0, 0, Math.PI / 2]);
+  }
+}
+
+// F. Full-Length Bottom PSU Basement Shroud with Side Showcase Cutout Window (Y = 0.30..1.20)
+// Shroud Top Deck (spans Rear Z = -2.52 to Front Radiator Gap Z = +1.72)
+box(chassis, "PSU Shroud Top Deck", [1.98, 0.06, 4.24], [0.10, 1.18, -0.40], materials.gunmetal);
+box(chassis, "PSU Shroud Perforated Vent Rear", [1.35, 0.02, 1.45], [0.08, 1.215, -1.65], materials.meshGrille);
+box(chassis, "PSU Shroud Perforated Vent Mid", [1.35, 0.02, 1.15], [0.08, 1.215, 0.15], materials.meshGrille);
+// GPU 12VHPWR Power Pass-Through Grommet on Shroud Deck (Aligned Directly Below GPU 12VHPWR Header at Z = -1.32)
+box(chassis, "PSU Shroud GPU Cable Grommet", [0.24, 0.05, 0.32], [0.12, 1.21, -1.32], materials.black);
+// Shroud Front Vertical Wall (closes front of PSU chamber at Z = +1.72)
+box(chassis, "PSU Shroud Front Cap Wall", [1.98, 0.88, 0.06], [0.10, 0.74, 1.72], materials.gunmetal);
+// Shroud Left Outer Face (X = +1.08) Built Around Showcase Cutout Window (Z = -2.35..-0.95)
+box(chassis, "PSU Shroud Side Front Panel", [0.06, 0.88, 2.67], [1.08, 0.74, 0.385], materials.gunmetal);
+box(chassis, "PSU Shroud Window Top Rail", [0.06, 0.14, 1.58], [1.08, 1.11, -1.73], materials.gunmetal);
+box(chassis, "PSU Shroud Window Bottom Rail", [0.06, 0.14, 1.58], [1.08, 0.37, -1.73], materials.gunmetal);
+box(chassis, "PSU Shroud Window Rear Pillar", [0.06, 0.62, 0.18], [1.08, 0.74, -2.44], materials.gunmetal);
+// Illuminated ARGB Strip Along PSU Shroud Top Edge
+box(chassis, "PSU Shroud ARGB Edge Accent", [0.035, 0.04, 4.18], [1.11, 1.18, -0.40], materials.rgb);
+box(chassis, "PSU Shroud Brand Plate", [0.03, 0.26, 0.95], [1.11, 0.74, 0.45], materials.flame);
+
+// G. Authentic Rear Wall (Z = -2.56) with Open Rear I/O Shield Aperture, 120mm Exhaust Fan, 7 PCIe Slots & Flush PSU Cutout
+box(chassis, "Rear Wall Top Frame Strip", [2.36, 0.48, 0.08], [0, 4.62, -2.56], materials.caseFrame);
+box(chassis, "Rear Wall Left I/O Pillar", [0.36, 1.38, 0.08], [-1.00, 3.69, -2.56], materials.caseFrame);
+box(chassis, "Rear Wall Right Partition", [1.34, 1.38, 0.08], [0.51, 3.69, -2.56], materials.caseFrame);
+box(chassis, "Rear Wall Middle Divider", [2.36, 0.16, 0.08], [0, 2.92, -2.56], materials.caseFrame);
+box(chassis, "Rear Wall PCIe Left Pillar", [0.35, 1.60, 0.08], [-1.00, 2.04, -2.56], materials.caseFrame);
+box(chassis, "Rear Wall PCIe Right Mesh Panel", [0.82, 1.60, 0.08], [0.76, 2.04, -2.56], materials.meshGrille);
+box(chassis, "Rear Wall PSU Divider Bar", [2.36, 0.14, 0.08], [0, 1.18, -2.56], materials.caseFrame);
+box(chassis, "Rear Wall Bottom Strip", [2.36, 0.08, 0.08], [0, 0.30, -2.56], materials.caseFrame);
+box(chassis, "Rear Wall PSU Left Frame", [0.50, 0.80, 0.08], [-0.93, 0.74, -2.56], materials.caseFrame);
+box(chassis, "Rear Wall PSU Right Frame", [0.22, 0.80, 0.08], [1.07, 0.74, -2.56], materials.caseFrame);
+
+// Open 4-Sided Rear Motherboard I/O Shield Aperture Frame (X = -0.82..-0.16, Y = 3.00..4.38 — Lets Motherboard Ports Protrude Through!)
+box(chassis, "Rear I/O Aperture Top Bezel", [0.68, 0.05, 0.06], [-0.49, 4.36, -2.55], materials.black);
+box(chassis, "Rear I/O Aperture Bottom Bezel", [0.68, 0.05, 0.06], [-0.49, 3.02, -2.55], materials.black);
+box(chassis, "Rear I/O Aperture Left Bezel", [0.05, 1.36, 0.06], [-0.81, 3.69, -2.55], materials.black);
+box(chassis, "Rear I/O Aperture Right Bezel", [0.05, 1.36, 0.06], [-0.17, 3.69, -2.55], materials.black);
+
+// Rear 120mm ARGB Exhaust Fan (Mounted Inside Rear Wall at X = +0.44, Y = 3.74, Z = -2.42 — Aligned with CPU Air Cooler!)
+box(chassis, "Rear Exhaust Honeycomb Grille", [1.05, 1.05, 0.03], [0.44, 3.74, -2.58], materials.meshGrille);
+box(chassis, "Rear 120mm Fan Frame", [1.12, 1.12, 0.18], [0.44, 3.74, -2.42], materials.black);
+torus(chassis, "Rear Exhaust Fan ARGB Ring", 0.44, 0.028, [0.44, 3.74, -2.32], materials.rgb);
+createAxialFan(chassis, 0.41, 0.15, [0.44, 3.74, -2.42], 7, "z");
+
+// 7 Horizontal Ventilated PCIe Expansion Slot Covers (Top 2 Automatically Open When Dual-Slot GPU Is Seated!)
+const pcieSlotCovers = [];
+for (let slotIdx = 0; slotIdx < 7; slotIdx++) {
+  const sy = 2.62 - slotIdx * 0.20;
+  const cover = box(chassis, `PCIe Expansion Slot Cover ${slotIdx + 1}`, [0.98, 0.15, 0.05], [-0.30, sy, -2.55], materials.gunmetal);
+  pcieSlotCovers.push(cover);
+}
+box(chassis, "PCIe Vertical Screw Lock Bracket", [0.14, 1.50, 0.12], [0.24, 2.02, -2.52], materials.silver);
+
+// H. High-Airflow Perforated Front Mesh Bezel & 3× 120mm ARGB Intake Fans (Z = +2.56)
+box(chassis, "Front Bezel Left Chamfer Pillar", [0.22, 4.68, 0.18], [1.11, 2.60, 2.56], materials.gunmetal);
+box(chassis, "Front Bezel Right Chamfer Pillar", [0.22, 4.68, 0.18], [-1.11, 2.60, 2.56], materials.gunmetal);
+box(chassis, "Front Bezel Top Cap", [2.44, 0.22, 0.20], [0, 4.83, 2.56], materials.gunmetal);
+box(chassis, "Front Bezel Bottom Cap", [2.44, 0.22, 0.20], [0, 0.37, 2.56], materials.gunmetal);
+box(chassis, "Front Bezel Left Accent Trim", [0.03, 4.25, 0.04], [0.99, 2.60, 2.63], materials.flame);
+box(chassis, "Front Bezel Right Accent Trim", [0.03, 4.25, 0.04], [-0.99, 2.60, 2.63], materials.flame);
+// Full-Height Perforated Airflow Mesh Screen
+box(chassis, "Front High-Airflow Perforated Mesh", [1.96, 4.26, 0.05], [0, 2.60, 2.58], materials.meshGrille);
+
+// 3 Vertically Stacked 120mm ARGB Front Intake Fans (X = 0.05, Z = +2.36)
+for (let i = 0; i < 3; i++) {
+  const fy = 1.04 + i * 1.34, fx = 0.05, fz = 2.36;
+  box(chassis, `Front Intake Fan ${i + 1} Housing`, [1.22, 1.22, 0.20], [fx, fy, fz], materials.black);
+  torus(chassis, `Front Intake Fan ${i + 1} Inner ARGB`, 0.48, 0.032, [fx, fy, fz - 0.10], materials.rgb);
+  torus(chassis, `Front Intake Fan ${i + 1} Outer ARGB`, 0.48, 0.028, [fx, fy, fz + 0.11], materials.rgbFlame);
+  createAxialFan(chassis, 0.44, 0.16, [fx, fy, fz], 7, "z");
+}
+
+// I. Top Radiator Roof, Magnetic Dust Filter, 2× 120mm Top Exhaust Fans & Front-Top I/O Panel (Y = 4.90)
+box(chassis, "Chassis Top Roof Panel", [2.44, 0.10, 5.20], [0, 4.90, 0], materials.caseFrame);
+box(chassis, "Top Magnetic Mesh Dust Filter", [1.56, 0.025, 3.25], [0.05, 4.96, -0.35], materials.meshGrille);
+for (const tz of [-1.15, 0.35]) {
+  box(chassis, "Top 120mm Exhaust Fan Frame", [1.18, 0.16, 1.18], [0.08, 4.76, tz], materials.black);
+  torus(chassis, "Top Exhaust Fan ARGB Halo", 0.46, 0.028, [0.08, 4.67, tz], materials.rgb, [Math.PI / 2, 0, 0]);
+  createAxialFan(chassis, 0.43, 0.14, [0.08, 4.76, tz], 7, "y");
+}
+// Front-Top I/O Panel (Power Button, Reset, USB 3.2, USB-C, Audio Jacks)
+box(chassis, "Top I/O Bezel Plate", [1.85, 0.03, 0.42], [0, 4.96, 2.18], materials.black);
+cylinder(chassis, "Illuminated Power Button", 0.09, 0.04, [0.72, 4.98, 2.18], materials.gunmetal, 24);
+torus(chassis, "Power Button LED Ring", 0.095, 0.015, [0.72, 4.99, 2.18], materials.rgbFlame, [Math.PI / 2, 0, 0]);
+cylinder(chassis, "Reset Button", 0.045, 0.04, [0.48, 4.98, 2.18], materials.silver, 18);
+box(chassis, "USB 3.2 Type-A Port 1", [0.16, 0.03, 0.08], [0.18, 4.98, 2.18], materials.royal);
+box(chassis, "USB 3.2 Type-A Port 2", [0.16, 0.03, 0.08], [-0.08, 4.98, 2.18], materials.royal);
+box(chassis, "USB 3.2 Gen2 Type-C Port", [0.11, 0.03, 0.05], [-0.34, 4.98, 2.18], materials.silver);
+cylinder(chassis, "3.5mm Headphone Jack", 0.032, 0.04, [-0.56, 4.98, 2.18], materials.gold, 16);
+cylinder(chassis, "3.5mm Microphone Jack", 0.032, 0.04, [-0.70, 4.98, 2.18], materials.gold, 16);
+
+// J. Framed Tempered Glass Left Side Panel with Ceramic Borders & Thumbscrews (X = +1.21)
+const glass = new THREE.Group();
+glass.name = "Framed Tempered Glass Side Panel";
+glass.position.set(1.21, 2.58, 0);
+chassis.add(glass);
+box(glass, "Tempered Glass Window Pane", [0.035, 4.46, 4.96], [0, 0, 0], materials.glass, { castShadow: false });
+// Black Ceramic-Printed Perimeter Borders
+box(glass, "Glass Top Ceramic Border", [0.042, 0.16, 5.04], [0, 2.22, 0], materials.black, { castShadow: false });
+box(glass, "Glass Bottom Ceramic Border", [0.042, 0.16, 5.04], [0, -2.22, 0], materials.black, { castShadow: false });
+box(glass, "Glass Front Ceramic Border", [0.042, 4.60, 0.18], [0, 0, 2.43], materials.black, { castShadow: false });
+box(glass, "Glass Rear Ceramic Border", [0.042, 4.60, 0.18], [0, 0, -2.43], materials.black, { castShadow: false });
+// 4 Knurled Anodized Thumbscrews
+for (const ty of [-2.12, 2.12]) {
+  for (const tz of [-2.36, 2.36]) {
+    cylinder(glass, "Tempered Glass Thumbscrew", 0.065, 0.08, [0.03, ty, tz], materials.silver, 16, [0, 0, Math.PI / 2]);
+  }
+}
+
+// 3.8 1000W 80+ Gold Modular Power Supply Unit (Flush with Rear Wall at Z = -2.54 & Shroud Showcase Window at X = +1.02)
+const psu = new THREE.Group();
+psu.name = "1000W 80+ Gold Modular PSU";
+box(psu, "PSU Steel Enclosure", [1.62, 0.76, 1.60], [0, 0, 0], materials.black);
+// Side Spec Badge visible directly through the PSU Shroud Showcase Cutout Window (+X side)
+box(psu, "PSU Side Showcase Plate", [0.03, 0.50, 1.28], [0.81, 0, 0.04], materials.gunmetal);
+box(psu, "PSU 1000W Gold Accent Badge", [0.04, 0.24, 0.96], [0.82, 0.04, 0.04], materials.flame);
+box(psu, "PSU Side ARGB Line", [0.04, 0.04, 1.16], [0.82, -0.17, 0.04], materials.rgb);
+// Front Modular DC Output Connector Bank (+Z side)
+box(psu, "PSU Modular Connector Bank", [1.32, 0.58, 0.06], [0, 0, 0.81], materials.gunmetal);
+for (const mx of [-0.46, -0.22, 0.02, 0.26, 0.48]) {
+  box(psu, "PSU Modular Socket Header", [0.16, 0.20, 0.04], [mx, 0.12, 0.84], materials.black);
+  box(psu, "PSU Modular Socket Header Low", [0.16, 0.20, 0.04], [mx, -0.14, 0.84], materials.black);
+}
+// Rear AC Inlet & Rocker Switch (-Z side, flush with Rear Wall PSU cutout at Z = -2.54)
+box(psu, "PSU Rear Honeycomb Exhaust", [1.48, 0.66, 0.04], [0, 0, -0.81], materials.meshGrille);
+box(psu, "PSU AC C14 Power Inlet", [0.28, 0.20, 0.06], [-0.38, -0.05, -0.83], materials.black);
+box(psu, "PSU Master I/O Rocker Switch", [0.15, 0.13, 0.06], [0.44, 0.12, -0.83], materials.flame);
+// Top 135mm Zero-RPM Fan Grille
+torus(psu, "PSU 135mm Fan Grille", 0.36, 0.016, [0, 0.39, 0], materials.steel, [Math.PI / 2, 0, 0]);
+const psuCasePosition = new THREE.Vector3(0.18, 0.71, -1.72);
+psu.userData.partId = "psu";
+psu.position.copy(psuCasePosition);
+chassis.add(psu);
+
+// 3.9 Flagship Triple-Fan PCIe 5.0 Graphics Card (Sub-Millimeter Alignment with PCIe 5.0 x16 Slot, Latch & Rear Dual-Slot Bay)
+const gpu = new THREE.Group();
+gpu.name = "PCIe 5.0 Triple-Fan Graphics Card";
+// Internal Multilayer GPU PCB at local Y = +0.16 (Aligns directly with PCIe 5.0 x16 Slot at Case Y = 2.6408!)
+box(gpu, "GPU High-Density Multilayer PCB", [1.16, 0.035, 3.12], [-0.02, 0.16, -0.08], materials.pcbDark);
+// Top Brushed Anodized Backplate (+Y face at local Y = +0.21)
+box(gpu, "GPU Brushed Metal Backplate", [1.22, 0.04, 3.18], [0, 0.21, -0.08], materials.metal);
+box(gpu, "GPU Backplate Flow-Through Vent", [0.74, 0.045, 0.96], [0.12, 0.215, 0.86], materials.meshGrille);
+box(gpu, "GPU Die Retention X-Bracket", [0.42, 0.045, 0.42], [-0.14, 0.215, -0.58], materials.steel);
+// Main Heatsink Fin Core, Nickel Heatpipes & Die-Cast Shroud Hanging Below PCB (local Y = -0.24..+0.14)
+box(gpu, "GPU Exposed Aluminum Fin Stack", [1.16, 0.28, 3.06], [0, -0.01, -0.08], materials.silver);
+for (const hpX of [-0.36, -0.12, 0.12, 0.36]) {
+  cylinder(gpu, "GPU Nickel Copper Heatpipe", 0.028, 3.12, [hpX, 0.02, -0.08], materials.copper, 14, [Math.PI / 2, 0, 0]);
+}
+box(gpu, "GPU Die-Cast Armor Shroud", [1.24, 0.36, 3.20], [0, -0.04, -0.08], materials.gunmetal);
+// Outer Glass-Facing Side Fascia & ARGB GeForce/Radeon Logo Bar (+X face)
+box(gpu, "GPU Side ARGB Brand Bar", [0.06, 0.11, 1.65], [0.61, 0.08, -0.22], materials.rgbFlame);
+box(gpu, "GPU Side Cyber Accent Strip", [0.05, 0.04, 2.95], [0.61, -0.17, -0.08], materials.rgb);
+// Recessed 16-Pin 12VHPWR Power Header on Outer Side (+X face at local Z = +0.55 -> Case Z = -1.323)
+box(gpu, "GPU 16-Pin 12VHPWR Header", [0.12, 0.11, 0.28], [0.60, 0.14, 0.55], materials.gold);
+// 3 Axial Cooling Fans on Bottom Side (-Y face, blowing upward through heatsink)
+for (let f = -1; f <= 1; f++) {
+  const gz = -0.08 + f * 0.98;
+  torus(gpu, "GPU Fan ARGB Ring", 0.36, 0.018, [0.04, -0.23, gz], materials.rgb, [Math.PI / 2, 0, 0]);
+  createAxialFan(gpu, 0.33, 0.08, [0.04, -0.22, gz], 9, "y");
+}
+// Inner Motherboard-Facing Gold PCIe 5.0 x16 Edge Fingers (-X face at local X = -0.56, Y = +0.16, Z = +0.105)
+box(gpu, "GPU PCIe 5.0 x16 Gold Edge Connector", [0.16, 0.04, 1.72], [-0.56, 0.16, 0.105], materials.gold);
+box(gpu, "GPU PCIe Retention Lock Tab", [0.16, 0.05, 0.14], [-0.56, 0.16, 1.11], materials.gold);
+// Rear Dual-Slot Stainless Steel I/O Bracket (-Z face at local Z = -1.72 -> Case Z = -2.549, Flush with Rear Wall!)
+box(gpu, "GPU Dual-Slot Rear I/O Bracket", [1.28, 0.50, 0.07], [-0.02, -0.03, -1.72], materials.silver);
+box(gpu, "GPU I/O Bracket Locking Lip", [0.22, 0.50, 0.08], [0.58, -0.03, -1.68], materials.silver);
+for (const dpX of [-0.34, -0.10, 0.14, 0.38]) {
+  box(gpu, "HDMI 2.1 / DisplayPort 2.1 Output", [0.14, 0.07, 0.08], [dpX, -0.08, -1.76], materials.gold);
+}
+
+const gpuBoardPosition = boardLocalToCase(pcieX, 0.28, pcieZ);
+const gpuCasePosition = new THREE.Vector3(-0.30, gpuBoardPosition.y - 0.16 * boardFootprint.mountScale, -1.62);
+gpu.userData.partId = "gpu";
+gpu.position.copy(gpuCasePosition);
+chassis.add(gpu);
+gpu.scale.setScalar(boardFootprint.mountScale);
+
+// 3.10 Braided Modular Power Leads (24-Pin ATX, 8-Pin EPS CPU, & 16-Pin 12VHPWR GPU with Molded Plugs & Combs)
+const cables = new THREE.Group();
+cables.name = "Braided Modular Power Leads";
+cables.userData.partId = "cables";
+chassis.add(cables);
+
+const atxHeaderCasePos = boardLocalToCase(boardZones.atxPower.x, 0.34, boardZones.atxPower.z);
+const epsHeaderCasePos = boardLocalToCase(boardZones.cpuPower.x, 0.28, boardZones.cpuPower.z);
+const gpuHeaderCasePos = new THREE.Vector3(
+  gpuCasePosition.x + 0.60 * boardFootprint.mountScale,
+  gpuCasePosition.y + 0.14 * boardFootprint.mountScale,
+  gpuCasePosition.z + 0.55 * boardFootprint.mountScale
+);
+
+// Molded Terminal Connector Plugs & Cable Combs
+box(cables, "24-Pin ATX Molded Connector Plug", [0.16, 0.44, 0.16], [atxHeaderCasePos.x + 0.04, atxHeaderCasePos.y, atxHeaderCasePos.z], materials.black, { partId: "cables" });
+box(cables, "24-Pin ATX Cable Comb", [0.06, 0.42, 0.08], [-0.46, atxHeaderCasePos.y, 0.10], materials.gunmetal, { partId: "cables" });
+box(cables, "8-Pin EPS Molded Connector Plug", [0.14, 0.16, 0.26], [epsHeaderCasePos.x + 0.04, epsHeaderCasePos.y, epsHeaderCasePos.z], materials.black, { partId: "cables" });
+box(cables, "8-Pin EPS Cable Comb", [0.06, 0.08, 0.24], [-0.52, 4.54, epsHeaderCasePos.z], materials.gunmetal, { partId: "cables" });
+box(cables, "16-Pin 12VHPWR Molded Plug", [0.11, 0.09, 0.16], [gpuHeaderCasePos.x + 0.04, gpuHeaderCasePos.y, gpuHeaderCasePos.z], materials.black, { partId: "cables" });
+box(cables, "16-Pin 12VHPWR Cable Comb", [0.06, 0.06, 0.16], [0.18, 2.05, gpuHeaderCasePos.z], materials.gunmetal, { partId: "cables" });
+
+const cableBundles = [
+  {
+    name: "24-pin ATX Main Power",
+    waypoints: [
+      new THREE.Vector3(-0.22, 0.74, -0.88),
+      new THREE.Vector3(-0.84, 1.85, 0.24),
+      new THREE.Vector3(-0.82, atxHeaderCasePos.y, 0.25),
+      new THREE.Vector3(-0.46, atxHeaderCasePos.y, 0.10),
+      new THREE.Vector3(atxHeaderCasePos.x + 0.06, atxHeaderCasePos.y, atxHeaderCasePos.z)
+    ],
+    strands: 6,
+    spreadAxis: "y"
+  },
+  {
+    name: "8-pin EPS 12V CPU Power",
+    waypoints: [
+      new THREE.Vector3(-0.45, 0.76, -0.88),
+      new THREE.Vector3(-0.86, 2.65, -2.12),
+      new THREE.Vector3(-0.82, 4.66, -2.12),
+      new THREE.Vector3(-0.52, 4.54, epsHeaderCasePos.z),
+      new THREE.Vector3(epsHeaderCasePos.x + 0.05, epsHeaderCasePos.y, epsHeaderCasePos.z)
+    ],
+    strands: 4,
+    spreadAxis: "z"
+  },
+  {
+    name: "16-pin 12VHPWR GPU Power",
+    waypoints: [
+      new THREE.Vector3(0.14, 0.74, -0.88),
+      new THREE.Vector3(0.12, 1.24, gpuHeaderCasePos.z),
+      new THREE.Vector3(0.20, 1.98, gpuHeaderCasePos.z),
+      new THREE.Vector3(0.18, gpuHeaderCasePos.y, gpuHeaderCasePos.z),
+      new THREE.Vector3(gpuHeaderCasePos.x + 0.05, gpuHeaderCasePos.y, gpuHeaderCasePos.z)
+    ],
+    strands: 4,
+    spreadAxis: "z"
+  }
+];
+for (const bundle of cableBundles) {
+  for (let strand = 0; strand < bundle.strands; strand++) {
+    const offset = (strand - (bundle.strands - 1) / 2) * 0.022;
+    const pts = bundle.waypoints.map((wp) => {
+      const p = wp.clone();
+      if (bundle.spreadAxis === "y") p.y += offset;
+      else p.z += offset;
+      return p;
+    });
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const mat = (strand % 2 === 0) ? materials.flame : materials.black;
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.014, 8, false), mat);
+    tube.userData.partId = "cables";
+    cables.add(tube);
+  }
+}
+
+// 3.11 Comprehensive Raycast Hitbox Proxies (Station-Aware!)
+function registerHitProxy(parent, partId, size, position, stationIdx) {
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const proxy = new THREE.Mesh(new THREE.BoxGeometry(...size), hitMat);
+  proxy.position.set(...position);
+  proxy.userData.partId = partId;
+  proxy.userData.station = stationIdx;
+  parent.add(proxy);
+  proxyHitboxes.push(proxy);
+  return proxy;
+}
+
+// Station 01 Hitboxes
+registerHitProxy(board, "cpuLever", [0.45, 0.35, 1.35], [cpuX + 0.6, 0.38, cpuZ], 0);
+registerHitProxy(board, "cpu", [1.25, 0.38, 1.25], [cpuX, 0.45, cpuZ], 0);
+registerHitProxy(board, "shield", [1.85, 0.3, 0.55], [m2X, 0.45, m2Z], 0);
+registerHitProxy(board, "ssd", [1.75, 0.25, 0.5], [m2X, 0.28, m2Z], 0);
+registerHitProxy(board, "ssdScrew", [0.35, 0.35, 0.35], [m2X + 0.76, 0.35, m2Z], 0);
+registerHitProxy(board, "ram", [1.25, 1.05, 1.75], [ramSeatX, 0.68, ramCenterZ], 0);
+registerHitProxy(board, "cooler", [1.45, 1.65, 1.45], [cpuX, 0.95, cpuZ], 0);
+registerHitProxy(board, "latch", [0.45, 0.35, 0.55], [pcieX + 1.02, 0.35, pcieZ], 0);
+
+// Station 02 Hitboxes
+registerHitProxy(chassis, "board", [0.85, 3.3, 2.8], [boardMountPosition.x, boardMountPosition.y, boardMountPosition.z], 1);
+registerHitProxy(chassis, "psu", [1.65, 0.95, 1.75], psuCasePosition.toArray(), 1);
+registerHitProxy(chassis, "cables", [1.2, 2.5, 2.4], [-0.45, 2.6, -0.8], 1);
+registerHitProxy(chassis, "latch", [0.55, 0.55, 0.55], boardLocalToCase(pcieX + 1.02, 0.28, pcieZ).toArray(), 1);
+registerHitProxy(chassis, "gpu", [0.95, 0.65, 1.95], gpuCasePosition.toArray(), 1);
+
+// =============================================================================
+// 4. COMPONENT CATALOG, HOLOGRAPHIC GHOSTS & CAMERA CHOREOGRAPHY
+// =============================================================================
+
+const componentDefs = [
+  { id: "cpu", name: "AMD Ryzen 7 9800X3D Processor", short: "CPU · 8-Core AM5", icon: "CPU", station: 0, watts: 125, tdp: 120, slot: "AM5 LGA 1718 Socket", obj: cpu, target: new THREE.Vector3(cpuX, 0.285, cpuZ), tray: new THREE.Vector3(-3.35, -0.09, 1.55), description: "8-Core / 16-Thread processor with 3D V-Cache. Align the golden Pin-1 triangle with the bottom-left socket bevel." },
+  { id: "ssd", name: "2TB PCIe 5.0 NVMe M.2 SSD", short: "2TB PCIe 5.0 NVMe", icon: "M.2", station: 0, watts: 9, tdp: 8, slot: "M.2 Key-M 2280 Slot", obj: ssd, target: new THREE.Vector3(m2X, 0.242, m2Z), tray: new THREE.Vector3(-3.35, -0.095, -1.10), description: "14,000 MB/s direct PCIe flash storage. Insert at a 15° angle into the Key-M slot, then press flat and secure the standoff screw." },
+  { id: "ram", name: "32GB DDR5-6400 Dual-Channel Kit", short: "DDR5 32GB (2×16GB)", icon: "RAM", station: 0, watts: 16, tdp: 6, slot: "DDR5 DIMM A2 & B2", obj: ram, target: new THREE.Vector3(ramSeatX, ramSlotSurfaceY + ramModuleHeight / 2 - ramSocketInsertionDepth, ramCenterZ), tray: new THREE.Vector3(-3.35, 0.26, 0.15), description: "High-bandwidth volatile memory. Populate primary dual-channel slots A2 & B2 until retention clips snap closed." },
+  { id: "cooler", name: "Dual-Tower 6-Heatpipe Air Cooler", short: "Twin-Tower 120mm Cooler", icon: "FAN", station: 0, watts: 12, tdp: 0, slot: "AM5 Cooler Bracket", obj: cooler, target: new THREE.Vector3(cpuX, 0.44, cpuZ), tray: new THREE.Vector3(-3.35, -0.06, -2.15), description: "Dissipates up to 260W of thermal energy via 6 copper heatpipes and dual aluminum fin towers. Requires thermal paste first." },
+  { id: "board", name: "EnriQ X870 ATX Motherboard", short: "ATX Mainboard X870", icon: "MB", station: 1, watts: 58, tdp: 15, slot: "9× Brass Standoffs", obj: null, target: boardMountPosition.clone(), tray: new THREE.Vector3(-3.35, 0.02, 0.15), description: "Primary system PCB interconnecting CPU, DDR5 memory channels, M.2 storage, and PCIe 5.0 expansion lanes." },
+  { id: "psu", name: "1000W 80+ Gold Modular PSU", short: "1000W 80+ Gold PSU", icon: "PSU", station: 1, watts: 0, tdp: 0, slot: "Bottom-Rear PSU Shroud Bay", obj: psu, target: psuCasePosition.clone(), tray: new THREE.Vector3(2.95, 0.25, -1.45), description: "Converts AC wall power into regulated +12V, +5V, and +3.3V DC rails with 91.4% 80+ Gold efficiency." },
+  { id: "gpu", name: "PCIe 5.0 Triple-Fan Graphics Card", short: "PCIe 5.0 Triple-Fan GPU", icon: "GPU", station: 1, watts: 320, tdp: 300, slot: "PCIe 5.0 x16 Bus", obj: gpu, target: gpuCasePosition.clone(), tray: new THREE.Vector3(2.95, 0.03, 1.15), description: "Dedicated 3D rendering & compute accelerator. Unlock the PCIe x16 retention latch before seating into the top slot." },
+  { id: "case", name: "High-Airflow Mid-Tower Chassis", short: "Tempered Glass Case", icon: "CASE", station: 1, watts: 25, tdp: 0, slot: "Workbench Station 02", obj: null, fixed: true, description: "Authentic mid-tower ATX chassis with front perforated airflow mesh, 3 front ARGB intake fans, rear & top exhaust fans, PSU basement shroud, and framed tempered glass panel." }
+];
+
+function trayPosition(def) {
+  return def.tray ? def.tray.clone() : new THREE.Vector3(0, 0, 0);
+}
+
+function updateInspector(partId) {
+  const def = componentDefs.find((d) => d.id === partId) || componentDefs[0];
+  $("inspectorName").textContent = def.name;
+  $("inspectorDesc").textContent = def.description;
+  $("inspectorSlot").textContent = def.slot || "Standard Bus";
+  $("inspectorPower").textContent = def.watts > 0 ? `${def.watts} W Draw · ${def.tdp}W TDP` : "1000W Capacity · 80+ Gold";
+  $("inspectorSocketTag").textContent = `${def.icon} · ${def.station === 0 ? "STATION 01" : "STATION 02"}`;
+}
+
+// Holographic Ghost Manager
+class GhostManager {
+  constructor() {
+    this.ghostMesh = null;
+    this.ghostBaseY = 0;
+    this.targetRing = torus(root, "Target Holographic Ring", 0.68, 0.025, [0, 0.28, 0], materials.rgb, [Math.PI / 2, 0, 0]);
+    this.targetRing.visible = false;
+  }
+  showFor(partId) {
+    this.hide();
+    const def = componentDefs.find((d) => d.id === partId);
+    if (!def) return;
+
+    if (def.target) {
+      this.targetRing.position.copy(def.target);
+      if (def.station === 1 && (def.id === "board" || def.id === "gpu")) {
+        this.targetRing.rotation.set(0, Math.PI / 2, 0);
+      } else {
+        this.targetRing.rotation.set(Math.PI / 2, 0, 0);
+        this.targetRing.position.y += 0.04;
+      }
+      this.targetRing.visible = true;
+    }
+
+    if (def.obj && !state.installed[def.id]) {
+      this.ghostMesh = def.obj.clone();
+      this.ghostMesh.traverse((c) => {
+        if (c.isMesh) {
+          c.material = materials.ghost;
+          c.castShadow = false;
+          c.receiveShadow = false;
+        }
+      });
+      this.ghostMesh.position.copy(def.target);
+      if (def.id === "ssd") {
+        this.ghostMesh.position.y = 0.315;
+        this.ghostMesh.rotation.set(0, 0, 0.22);
+        this.ghostMesh.scale.setScalar(1);
+      } else if (def.id === "gpu") {
+        this.ghostMesh.rotation.set(0, 0, 0);
+        this.ghostMesh.scale.setScalar(boardFootprint.mountScale);
+      } else {
+        this.ghostMesh.rotation.set(0, 0, 0);
+        this.ghostMesh.scale.setScalar(1);
+      }
+      this.ghostBaseY = this.ghostMesh.position.y;
+      this.ghostMesh.visible = true;
+      root.add(this.ghostMesh);
+    }
+  }
+  hide() {
+    if (this.targetRing) this.targetRing.visible = false;
+    if (this.ghostMesh) {
+      root.remove(this.ghostMesh);
+      this.ghostMesh = null;
+    }
+  }
+  update(fsmState, partId) {
+    if (fsmState === FSM_STATES.PART_SELECTED && partId) {
+      this.showFor(partId);
+    } else {
+      this.hide();
+    }
+  }
+  pulse(time) {
+    if (this.ghostMesh) {
+      this.ghostMesh.position.y = this.ghostBaseY + Math.sin(time * 4.5) * 0.015;
+      materials.ghost.opacity = 0.32 + Math.sin(time * 5) * 0.18;
+    }
+    if (this.targetRing && this.targetRing.visible) {
+      this.targetRing.scale.setScalar(1 + Math.sin(time * 6) * 0.08);
+    }
+  }
+}
+ghostManager = new GhostManager();
+
+// Programmatic Camera Choreographer
+class CameraChoreographer {
+  constructor(cam, ctrl) {
+    this.cam = cam;
+    this.ctrl = ctrl;
+    this.activeTween = null;
+  }
+  glideTo(targetCamPos, targetLookAt, duration = 950) {
+    if (this.activeTween) this.activeTween.stop();
+    const proxy = {
+      cx: this.cam.position.x, cy: this.cam.position.y, cz: this.cam.position.z,
+      tx: this.ctrl.target.x, ty: this.ctrl.target.y, tz: this.ctrl.target.z
+    };
+    this.activeTween = new SimpleTween(proxy)
+      .to({
+        cx: targetCamPos.x, cy: targetCamPos.y, cz: targetCamPos.z,
+        tx: targetLookAt.x, ty: targetLookAt.y, tz: targetLookAt.z
+      }, duration)
+      .easing(SimpleTween.Easing.Cubic.InOut)
+      .onUpdate(() => {
+        this.cam.position.set(proxy.cx, proxy.cy, proxy.cz);
+        this.ctrl.target.set(proxy.tx, proxy.ty, proxy.tz);
+      })
+      .onComplete(() => { this.activeTween = null; })
+      .start();
+  }
+  focusPart(partId) {
+    switch (partId) {
+      case "cpu":
+      case "cpuLever":
+      case "paste":
+        if (state.station !== 0) setStation(0, false);
+        this.glideTo(new THREE.Vector3(2.1, 4.0, 3.5), new THREE.Vector3(cpuX, 0.45, cpuZ));
+        break;
+      case "ram":
+        if (state.station !== 0) setStation(0, false);
+        this.glideTo(new THREE.Vector3(3.3, 3.3, 2.7), new THREE.Vector3(ramSeatX, 0.45, ramCenterZ));
+        break;
+      case "ssd":
+      case "shield":
+      case "ssdScrew":
+        if (state.station !== 0) setStation(0, false);
+        this.glideTo(new THREE.Vector3(2.0, 2.8, 0.65), new THREE.Vector3(m2X, 0.32, m2Z));
+        break;
+      case "cooler":
+        if (state.station !== 0) setStation(0, false);
+        this.glideTo(new THREE.Vector3(3.6, 4.2, 4.1), new THREE.Vector3(cpuX, 0.75, cpuZ));
+        break;
+      case "board":
+        if (state.station !== 1) setStation(1, false);
+        this.glideTo(new THREE.Vector3(6.4, 4.2, 4.2), new THREE.Vector3(-0.3, 2.75, -0.6));
+        break;
+      case "gpu":
+      case "latch":
+        if (state.station === 1) {
+          this.glideTo(new THREE.Vector3(4.8, 3.1, 2.6), new THREE.Vector3(gpuCasePosition.x, gpuCasePosition.y, gpuCasePosition.z));
+        } else {
+          this.glideTo(new THREE.Vector3(2.2, 3.2, 1.2), new THREE.Vector3(pcieX, 0.3, pcieZ));
+        }
+        break;
+      case "psu":
+      case "cables":
+        if (state.station !== 1) setStation(1, false);
+        this.glideTo(new THREE.Vector3(5.4, 2.4, 2.8), new THREE.Vector3(0.0, 1.45, -1.25));
+        break;
+      default:
+        this.resetView();
+    }
+  }
+  resetView() {
+    if (state.station === 0) {
+      this.glideTo(new THREE.Vector3(6.4, 6.5, 8.0), new THREE.Vector3(0, 0.35, 0));
+    } else {
+      this.glideTo(new THREE.Vector3(7.4, 4.6, 6.0), new THREE.Vector3(0, 2.45, -0.15));
+    }
+  }
+}
+const cameraChoreographer = new CameraChoreographer(camera, controls);
+
+// =============================================================================
+// 5. SIMULATION STATE, 15-STEP ASSEMBLY PLAN & TACTILE AUDIO
+// =============================================================================
+
+const state = {
+  station: 0,
+  stepIndex: 0,
+  installed: { cpu: false, ram: false, ssd: false, cooler: false, board: false, psu: false, gpu: false, case: true },
+  cpuLeverOpen: false,
+  heatshield: true,
+  ssdScrewSecured: false,
+  thermalPasteApplied: false,
+  latchLocked: true,
+  cablesConnected: false,
+  exploded: false,
+  showLabels: true,
+  mode: "guided",
+  sound: true,
+  attempts: 0,
+  correctActions: 0,
+  dependencyErrors: 0,
+  hintRequests: 0,
+  history: [],
+  startedAt: Date.now(),
+  sessionId: `SHS-${Date.now().toString(36).toUpperCase().slice(-5)}`
+};
+$("sessionId").textContent = state.sessionId;
+
+const stepPlan = [
+  { action: "cpuLeverOpen", id: "cpuLever", toolBtn: "cpuLeverButton", station: 0, category: "SOCKET PREP", title: "Open CPU Socket Lever", hint: "Release and raise the silver LGA socket load arm before seating the processor." },
+  { action: "install", id: "cpu", toolBtn: null, station: 0, category: "PROCESSOR", title: "Seat Ryzen 7 9800X3D CPU", hint: "Align the CPU's golden Pin-1 triangle with the bottom-left socket indicator and lower it flat." },
+  { action: "cpuLeverClose", id: "cpuLever", toolBtn: "cpuLeverButton", station: 0, category: "SOCKET LOCK", title: "Lock CPU Socket Retention Arm", hint: "Lower the hinged load plate over the CPU IHS shoulder and lock the retention lever." },
+  { action: "shieldOff", id: "shield", toolBtn: "heatshieldButton", station: 0, category: "M.2 PREP", title: "Remove M.2 Thermal Armor", hint: "Unfasten and lift the aluminum M.2 heatsink shroud to expose the PCIe 5.0 Key-M bay." },
+  { action: "install", id: "ssd", toolBtn: null, station: 0, category: "NVMe STORAGE", title: "Insert M.2 NVMe SSD at 15° Angle", hint: "Slide the M.2 2280 gold connector into the Key-M slot at a 15-degree angle." },
+  { action: "ssdScrew", id: "ssdScrew", toolBtn: "ssdScrewButton", station: 0, category: "M.2 LOCK", title: "Fasten M.2 Standoff Retention Screw", hint: "Pivot the SSD flat against the brass standoff and tighten the M.2 retention screw." },
+  { action: "shieldOn", id: "shield", toolBtn: "heatshieldButton", station: 0, category: "M.2 COOLING", title: "Reinstall M.2 Thermal Armor", hint: "Seat the aluminum thermal shield back over the NVMe drive to prevent controller throttling." },
+  { action: "install", id: "ram", toolBtn: null, station: 0, category: "MEMORY BUS", title: "Seat Dual-Channel DDR5 RAM (A2/B2)", hint: "Align the DDR5 288-pin notch and press firmly into primary slots A2 and B2 until clips snap shut." },
+  { action: "pasteApply", id: "paste", toolBtn: "pasteButton", station: 0, category: "TIM INTERFACE", title: "Apply Thermal Interface Compound", hint: "Dispense a pea-sized dot of high-conductivity thermal compound onto the center of the CPU IHS." },
+  { action: "install", id: "cooler", toolBtn: null, station: 0, category: "THERMAL SOLUTION", title: "Mount Dual-Tower CPU Air Cooler", hint: "Lower the 6-heatpipe copper coldplate onto the CPU and clamp evenly across the mounting bracket." },
+  { action: "install", id: "board", toolBtn: null, station: 1, category: "CHASSIS MOUNT", title: "Mount Assembled Motherboard in Case", hint: "Switch to Station 02 and align the ATX motherboard with the Rear I/O aperture and 9 brass standoffs." },
+  { action: "install", id: "psu", toolBtn: null, station: 1, category: "POWER DELIVERY", title: "Install 1000W 80+ Gold Modular PSU", hint: "Slide the 1000W power supply into the lower chassis shroud chamber with the fan facing the intake vent." },
+  { action: "connectCables", id: "cables", toolBtn: "cableButton", station: 1, category: "POWER HARNESS", title: "Route 24-Pin ATX & 8-Pin EPS Cables", hint: "Connect the braided 24-pin mainboard power harness and 8-pin EPS 12V CPU power leads through the grommets." },
+  { action: "latchOpen", id: "latch", toolBtn: "latchButton", station: 1, category: "PCIe PREP", title: "Unlock PCIe 5.0 x16 Retention Latch", hint: "Press open the quick-release latch at the right end of the top PCIe 5.0 x16 slot." },
+  { action: "install", id: "gpu", toolBtn: null, station: 1, category: "GRAPHICS BUS", title: "Seat Triple-Fan GPU & Lock PCIe Latch", hint: "Align the gold PCIe 5.0 x16 fingers and push the graphics card into the slot until the latch locks." }
+];
+
+// Web Audio API Tactile Synth
+let audioCtx = null;
+function playTactileSound(type) {
+  if (!state.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === "snap") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(160, now + 0.085);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      osc.start(now); osc.stop(now + 0.09);
+    } else if (type === "release") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(460, now + 0.075);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      osc.start(now); osc.stop(now + 0.08);
+    } else if (type === "beep") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now); osc.stop(now + 0.23);
+    } else if (type === "error") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(175, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.start(now); osc.stop(now + 0.19);
+    }
+  } catch (e) { /* Silent fallback */ }
+}
+
+// =============================================================================
+// 6. SIMULATION LOGIC, STEP EXECUTION, TEARDOWN & DIAGNOSTICS
+// =============================================================================
+
+function calculateSystemWattage() {
+  let watts = 0;
+  for (const def of componentDefs) {
+    if (state.installed[def.id]) watts += def.watts;
+  }
+  return watts;
+}
+
+function calculateSystemThermals() {
+  if (state.installed.cpu && !state.installed.cooler) {
+    return { temp: 104, status: "CRITICAL OVERHEAT (NO COOLER)", color: "var(--red)" };
+  }
+  if (state.installed.cooler && !state.thermalPasteApplied) {
+    return { temp: 88, status: "THERMAL THROTTLING (NO TIM)", color: "var(--amber)" };
+  }
+  if (state.installed.cooler && state.thermalPasteApplied) {
+    const loadFactor = state.installed.gpu ? 58 : 36;
+    return { temp: loadFactor, status: "OPTIMAL DISSIPATION", color: "var(--emerald)" };
+  }
+  return { temp: 24, status: "AMBIENT IDLE", color: "var(--cyan)" };
+}
+
+function showToast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+function setStatusMessage(msg, type = "") {
+  const el = $("statusMessage");
+  el.textContent = msg;
+  el.className = "status-message" + (type ? ` ${type}` : "");
+}
+
+function animateComponentPosition(def, installed, duration = 750) {
+  if (!def || !def.obj) return;
+  const targetPos = installed ? def.target.clone() : trayPosition(def);
+  if (def.id === "ssd" && installed && !state.ssdScrewSecured) {
+    targetPos.y = 0.315;
+  }
+  if (installed && state.exploded) {
+    if (def.id === "gpu") targetPos.x += 0.55;
+    else if (def.id === "psu") targetPos.z -= 0.45;
+    else targetPos.y += (def.id === "cooler" ? 1.15 : 0.55);
+  }
+  const targetRot = (def.id === "ssd" && installed && !state.ssdScrewSecured) ? { x: 0, y: 0, z: 0.22 }
+                  : { x: 0, y: 0, z: 0 };
+
+  new SimpleTween(def.obj.position)
+    .to({ x: targetPos.x, y: targetPos.y, z: targetPos.z }, duration)
+    .easing(installed ? SimpleTween.Easing.Back.Out : SimpleTween.Easing.Cubic.Out)
+    .start();
+
+  new SimpleTween(def.obj.rotation)
+    .to({ x: targetRot.x, y: targetRot.y, z: targetRot.z }, duration * 0.85)
+    .easing(SimpleTween.Easing.Cubic.Out)
+    .start();
+}
+
+function applyExplodedOffsets() {
+  for (const def of componentDefs) {
+    if (def.obj && state.installed[def.id]) {
+      animateComponentPosition(def, true, 550);
+    }
+  }
+  if (state.heatshield) {
+    new SimpleTween(m2Shield.position).to({ y: state.exploded ? 0.78 : 0.35 }, 550).start();
+  }
+}
+
+function executeStep(step) {
+  if (!step) return;
+
+  // Automatically switch station if the step belongs to the other station
+  if (step.station !== undefined && state.station !== step.station) {
+    setStation(step.station, false);
+  }
+
+  if (step.action === "cpuLeverOpen") {
+    state.cpuLeverOpen = true;
+    new SimpleTween(cpuLeverPivot.rotation).to({ x: -1.15 }, 550).easing(SimpleTween.Easing.Cubic.Out).start();
+    new SimpleTween(cpuLoadPlatePivot.rotation).to({ x: -0.78 }, 550).easing(SimpleTween.Easing.Cubic.Out).start();
+    playTactileSound("release");
+  } else if (step.action === "cpuLeverClose") {
+    state.cpuLeverOpen = false;
+    new SimpleTween(cpuLoadPlatePivot.rotation).to({ x: 0 }, 500).easing(SimpleTween.Easing.Back.Out).start();
+    new SimpleTween(cpuLeverPivot.rotation).to({ x: 0 }, 550).easing(SimpleTween.Easing.Back.Out).start();
+    playTactileSound("snap");
+  } else if (step.action === "shieldOff") {
+    state.heatshield = false;
+    new SimpleTween(m2Shield.position).to({ y: 0.92, z: m2Z - 0.35 }, 550).start();
+    playTactileSound("release");
+  } else if (step.action === "shieldOn") {
+    state.heatshield = true;
+    new SimpleTween(m2Shield.position).to({ y: state.exploded ? 0.78 : 0.35, z: m2Z }, 550).easing(SimpleTween.Easing.Back.Out).start();
+    playTactileSound("snap");
+  } else if (step.action === "ssdScrew") {
+    state.ssdScrewSecured = true;
+    m2Screw.visible = true;
+    // Pivot SSD down from 15-degree angle to flat against brass standoff
+    new SimpleTween(ssd.rotation).to({ z: 0 }, 400).easing(SimpleTween.Easing.Back.Out).start();
+    new SimpleTween(ssd.position).to({ y: 0.242 }, 400).easing(SimpleTween.Easing.Back.Out).start();
+    playTactileSound("snap");
+  } else if (step.action === "pasteApply") {
+    state.thermalPasteApplied = true;
+    thermalCompound.visible = true;
+    thermalCompound.scale.set(0.1, 1, 0.1);
+    new SimpleTween(thermalCompound.scale).to({ x: 1, y: 1, z: 1 }, 450).easing(SimpleTween.Easing.Back.Out).start();
+    playTactileSound("snap");
+  } else if (step.action === "connectCables") {
+    state.cablesConnected = true;
+    cables.visible = (state.station === 1);
+    playTactileSound("snap");
+  } else if (step.action === "latchOpen") {
+    state.latchLocked = false;
+    new SimpleTween(latchPivot.rotation).to({ z: -0.65 }, 450).start();
+    playTactileSound("release");
+  } else if (step.action === "install") {
+    const def = componentDefs.find((d) => d.id === step.id);
+    if (def) {
+      state.installed[def.id] = true;
+      animateComponentPosition(def, true);
+      if (def.id === "ram") setRamLatchesClosed(true);
+      if (def.id === "board") {
+        boardMountScrews.forEach((s) => { s.visible = true; });
+      }
+      if (def.id === "gpu") {
+        state.latchLocked = true;
+        new SimpleTween(latchPivot.rotation).to({ z: 0 }, 450).easing(SimpleTween.Easing.Back.Out).start();
+      }
+      playTactileSound("snap");
+    }
+  }
+
+  state.stepIndex++;
+  state.attempts++;
+  state.correctActions++;
+  state.history.push({ step: state.stepIndex, action: step.action, id: step.id });
+
+  AssemblyFSM.set(FSM_STATES.IDLE);
+  updateInspector(step.id);
+  updatePartVisibility();
+  renderInventory();
+  updateHUD();
+
+  const next = stepPlan[state.stepIndex];
+  if (next) {
+    if (next.station !== state.station) {
+      setStation(next.station, false);
+    }
+    cameraChoreographer.focusPart(next.id);
+    setStatusMessage(`✓ ${step.title} complete. Next: ${next.title}`, "success");
+    showToast(`Step ${String(state.stepIndex).padStart(2, "0")} Complete → Next: ${next.title}`);
+  } else {
+    setStatusMessage("🎉 All 15 hardware assembly steps completed! Click '⚡ Test Boot (POST)' to run UEFI diagnostics.", "success");
+    showToast("Build Complete! Click '⚡ Test Boot (POST)' to verify system.");
+  }
+}
+
+// Undo / Teardown Single Step (for Disassemble Routine)
+function undoLastStep() {
+  if (state.stepIndex <= 0) return;
+  state.stepIndex--;
+  const step = stepPlan[state.stepIndex];
+  if (step.station !== undefined && state.station !== step.station) {
+    setStation(step.station, false);
+  }
+
+  if (step.action === "cpuLeverOpen") {
+    state.cpuLeverOpen = false;
+    new SimpleTween(cpuLeverPivot.rotation).to({ x: 0 }, 450).start();
+    new SimpleTween(cpuLoadPlatePivot.rotation).to({ x: 0 }, 450).start();
+  } else if (step.action === "cpuLeverClose") {
+    state.cpuLeverOpen = true;
+    new SimpleTween(cpuLeverPivot.rotation).to({ x: -1.15 }, 450).start();
+    new SimpleTween(cpuLoadPlatePivot.rotation).to({ x: -0.78 }, 450).start();
+  } else if (step.action === "shieldOff") {
+    state.heatshield = true;
+    new SimpleTween(m2Shield.position).to({ y: 0.35, z: m2Z }, 450).start();
+  } else if (step.action === "shieldOn") {
+    state.heatshield = false;
+    new SimpleTween(m2Shield.position).to({ y: 0.92, z: m2Z - 0.35 }, 450).start();
+  } else if (step.action === "ssdScrew") {
+    state.ssdScrewSecured = false;
+    m2Screw.visible = false;
+    new SimpleTween(ssd.rotation).to({ z: 0.22 }, 350).start();
+    new SimpleTween(ssd.position).to({ y: 0.315 }, 350).start();
+  } else if (step.action === "pasteApply") {
+    state.thermalPasteApplied = false;
+    thermalCompound.visible = false;
+  } else if (step.action === "connectCables") {
+    state.cablesConnected = false;
+    cables.visible = false;
+  } else if (step.action === "latchOpen") {
+    state.latchLocked = true;
+    new SimpleTween(latchPivot.rotation).to({ z: 0 }, 400).start();
+  } else if (step.action === "install") {
+    const def = componentDefs.find((d) => d.id === step.id);
+    if (def) {
+      state.installed[def.id] = false;
+      animateComponentPosition(def, false, 550);
+      if (def.id === "ram") setRamLatchesClosed(false);
+      if (def.id === "board") boardMountScrews.forEach((s) => { s.visible = false; });
+      if (def.id === "gpu") {
+        state.latchLocked = false;
+        new SimpleTween(latchPivot.rotation).to({ z: -0.65 }, 400).start();
+      }
+    }
+  }
+
+  playTactileSound("release");
+  updatePartVisibility();
+  renderInventory();
+  updateHUD();
+}
+
+// Unified Attempt Handler (Handles BOTH components AND tool actions clicked in 3D or UI!)
+function handleAttempt(targetId) {
+  if (state.stepIndex >= stepPlan.length) {
+    showToast("All 15 assembly steps are complete! Click '⚡ Test Boot (POST)'.");
+    return;
+  }
+  updateInspector(targetId);
+  const current = stepPlan[state.stepIndex];
+
+  // Match if targetId matches current step's id, OR if clicking CPU while cpuLever is current, etc.
+  if (current.id === targetId) {
+    executeStep(current);
+    return;
+  }
+
+  // Helpful pedagogical diagnostic error explaining WHY the prerequisite is needed
+  state.attempts++;
+  state.dependencyErrors++;
+
+  let reason = `Out of sequence! Complete Step ${String(state.stepIndex + 1).padStart(2, "0")} first: ${current.title}.`;
+  if (targetId === "cpu" && !state.cpuLeverOpen) {
+    reason = "Dependency Error: Cannot seat CPU while the LGA socket lever is locked! Open the CPU Socket Lever first.";
+  } else if (targetId === "ssd" && state.heatshield) {
+    reason = "Dependency Error: M.2 slot is covered by the Thermal Shield! Remove the M.2 Thermal Shield first.";
+  } else if (targetId === "cooler" && !state.thermalPasteApplied) {
+    reason = "Dependency Error: Mounting cooler without Thermal Interface Paste causes severe thermal throttling! Apply Thermal Paste first.";
+  } else if (targetId === "gpu" && state.latchLocked) {
+    reason = "Dependency Error: PCIe 5.0 x16 retention latch is locked! Unlock the PCIe Retention Latch before seating the GPU.";
+  }
+
+  setStatusMessage(reason, "error");
+  showToast(reason);
+  playTactileSound("error");
+  updateHUD();
+}
+
+function updatePartVisibility() {
+  const inChassis = (state.station === 1);
+  chassis.visible = inChassis;
+  cables.visible = (inChassis && state.cablesConnected);
+
+  // Open top 2 PCIe expansion slot covers on Rear Wall when Dual-Slot GPU is seated
+  if (pcieSlotCovers.length >= 2) {
+    pcieSlotCovers[0].visible = !state.installed.gpu;
+    pcieSlotCovers[1].visible = !state.installed.gpu;
+  }
+
+  for (const def of componentDefs) {
+    if (def.obj) {
+      if (def.id === "gpu" || def.id === "psu") {
+        def.obj.visible = inChassis;
+      } else if (def.station === 0) {
+        // Unmounted Station 01 micro-components stay on the Station 01 bench
+        def.obj.visible = !inChassis || state.installed[def.id];
+      }
+    }
+  }
+
+  if (inChassis) {
+    if (state.installed.board) {
+      assembly.position.copy(boardMountPosition);
+      assembly.quaternion.copy(boardMountOrientation);
+      assembly.scale.setScalar(boardFootprint.mountScale);
+    } else {
+      // Rest assembled motherboard neatly beside the chassis on the ESD mat before Step 11
+      assembly.position.set(-3.35, 0.02, 0.15);
+      assembly.quaternion.identity();
+      assembly.scale.setScalar(boardFootprint.mountScale);
+    }
+  } else {
+    assembly.position.set(0, 0, 0);
+    assembly.quaternion.identity();
+    assembly.scale.setScalar(1.0);
+  }
+}
+
+function updateHUD() {
+  const watts = calculateSystemWattage();
+  $("powerValue").textContent = `${watts} W / 1000 W`;
+  $("powerFill").style.width = `${Math.min(100, (watts / 1000) * 100)}%`;
+
+  const thermals = calculateSystemThermals();
+  $("thermalValue").textContent = `${thermals.temp}°C · ${thermals.status}`;
+  $("thermalValue").style.color = thermals.color;
+  $("thermalFill").style.width = `${Math.min(100, (thermals.temp / 105) * 100)}%`;
+
+  const displayStep = Math.min(state.stepIndex + 1, stepPlan.length);
+  $("telemetryProgress").textContent = `${state.stepIndex} / ${stepPlan.length}`;
+  $("stepCount").textContent = state.stepIndex >= stepPlan.length
+    ? "BUILD COMPLETE (15 / 15)"
+    : `STEP ${String(displayStep).padStart(2, "0")} / ${stepPlan.length}`;
+
+  const current = stepPlan[state.stepIndex];
+  if (current) {
+    $("lessonCategoryBadge").textContent = current.category;
+    $("lessonStepHeading").textContent = `${String(state.stepIndex + 1).padStart(2, "0")}. ${current.title}`;
+    $("lessonText").textContent = current.hint;
+    $("hintText").textContent = current.hint;
+    $("doCurrentStepBtn").textContent = `✓ ${current.title}`;
+    $("doCurrentStepBtn").disabled = false;
+  } else {
+    $("lessonCategoryBadge").textContent = "VERIFIED";
+    $("lessonStepHeading").textContent = "All 15 Assembly Steps Complete!";
+    $("lessonText").textContent = "Launch the UEFI BIOS POST diagnostic suite to validate system boot and export your lab report.";
+    $("hintText").textContent = "Click '⚡ Test Boot (POST)' in the top right command bar.";
+    $("doCurrentStepBtn").textContent = "⚡ Run POST Diagnostics";
+  }
+
+  // Highlight active precision tool button
+  const toolButtonIds = ["cpuLeverButton", "heatshieldButton", "ssdScrewButton", "pasteButton", "cableButton", "latchButton"];
+  for (const btnId of toolButtonIds) {
+    const btn = $(btnId);
+    if (!btn) continue;
+    btn.classList.toggle("active", Boolean(current && current.toolBtn === btnId));
+  }
+
+  // Render 15-step progress segments
+  const segWrap = $("stepSegments");
+  segWrap.innerHTML = "";
+  for (let i = 0; i < stepPlan.length; i++) {
+    const seg = document.createElement("div");
+    seg.className = "step-seg" + (i < state.stepIndex ? " done" : i === state.stepIndex ? " current" : "");
+    seg.title = `Step ${i + 1}: ${stepPlan[i].title}`;
+    segWrap.appendChild(seg);
+  }
+
+  // Render 15-step checklist items
+  const chkWrap = $("checklistItems");
+  chkWrap.innerHTML = "";
+  stepPlan.forEach((s, idx) => {
+    const row = document.createElement("div");
+    const isDone = idx < state.stepIndex;
+    const isCurr = idx === state.stepIndex;
+    row.className = "chk-row" + (isDone ? " done" : isCurr ? " current" : "");
+    row.innerHTML = `
+      <span class="chk-num">${isDone ? "✓" : isCurr ? "▶" : String(idx + 1).padStart(2, "0")}</span>
+      <span style="flex:1;">${s.title}</span>
+    `;
+    chkWrap.appendChild(row);
+  });
+  $("checklistSummaryCount").textContent = `${state.stepIndex} / ${stepPlan.length} Done`;
+
+  const accuracy = state.attempts ? Math.round((state.correctActions / state.attempts) * 100) : 100;
+  $("accuracyScore").textContent = `${accuracy}%`;
+  $("errorCount").textContent = String(state.dependencyErrors);
+
+  const elapsedSec = Math.floor((Date.now() - state.startedAt) / 1000);
+  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+  const ss = String(elapsedSec % 60).padStart(2, "0");
+  $("elapsedTime").textContent = `${mm}:${ss}`;
+}
+
+function renderInventory() {
+  const container = $("inventoryList");
+  container.innerHTML = "";
+  let mounted = 0;
+  const currentStep = stepPlan[state.stepIndex];
+
+  componentDefs.forEach((def) => {
+    if (def.fixed) return;
+    const isInstalled = state.installed[def.id];
+    if (isInstalled) mounted++;
+    const isCurrent = (state.mode === "guided" && currentStep && currentStep.id === def.id);
+
+    const item = document.createElement("button");
+    item.className = `part ${isInstalled ? "installed" : ""} ${isCurrent ? "active-step" : ""}`;
+    item.type = "button";
+    const stateLabel = isInstalled ? "✓ MOUNTED" : isCurrent ? "▶ NEXT STEP" : "IN TRAY";
+    item.innerHTML = `
+      <div class="part-icon">${def.icon}</div>
+      <div>
+        <strong>${def.short}</strong>
+        <small>${def.watts > 0 ? def.watts + "W" : "1000W"} · ${def.station === 0 ? "Station 01" : "Station 02"}</small>
+      </div>
+      <span class="part-state">${stateLabel}</span>
+    `;
+
+    item.addEventListener("mouseenter", () => {
+      updateInspector(def.id);
+      if (!isInstalled) AssemblyFSM.set(FSM_STATES.PART_SELECTED, def.id);
+    });
+    item.addEventListener("mouseleave", () => {
+      if (AssemblyFSM.current === FSM_STATES.PART_SELECTED) {
+        AssemblyFSM.set(FSM_STATES.IDLE);
+      }
+    });
+    item.addEventListener("click", () => {
+      cameraChoreographer.focusPart(def.id);
+      handleAttempt(def.id);
+    });
+
+    container.appendChild(item);
+  });
+
+  $("partCount").textContent = `${mounted} / 7 MOUNTED`;
+  $("telemetryMounted").textContent = `${mounted} / 7`;
+}
+
+// =============================================================================
+// 7. 3D RAYCASTING & FLOATING 3D CALLOUT PIN PROJECTION
+// =============================================================================
+
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let lastMoveTime = 0;
+
+function getActiveStationHitboxes() {
+  return proxyHitboxes.filter((p) => p.userData.station === state.station);
+}
+
+renderer.domElement.addEventListener("pointermove", (e) => {
+  const now = performance.now();
+  if (now - lastMoveTime < 28) return;
+  lastMoveTime = now;
+
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(getActiveStationHitboxes(), false);
+
+  if (hits.length > 0) {
+    const partId = hits[0].object.userData.partId;
+    if (partId) {
+      ghostManager.update(FSM_STATES.PART_SELECTED, partId);
+      $("viewport").style.cursor = "pointer";
+      return;
+    }
+  }
+  ghostManager.hide();
+  $("viewport").style.cursor = "grab";
+});
+
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(getActiveStationHitboxes(), false);
+
+  if (hits.length > 0) {
+    const partId = hits[0].object.userData.partId;
+    if (partId) {
+      cameraChoreographer.focusPart(partId);
+      handleAttempt(partId);
+    }
+  }
+});
+
+// 3D Scene Anchor Definitions for Floating Labels
+const scenePins = [
+  { el: $("labelCpu"), station: 0, ids: ["cpuLever", "cpu", "paste", "cooler"], localPos: new THREE.Vector3(cpuX, 0.65, cpuZ), focus: "cpu" },
+  { el: $("labelRam"), station: 0, ids: ["ram"], localPos: new THREE.Vector3(ramSeatX, 0.92, ramCenterZ), focus: "ram" },
+  { el: $("labelM2"), station: 0, ids: ["shield", "ssd", "ssdScrew"], localPos: new THREE.Vector3(m2X, 0.54, m2Z), focus: "ssd" },
+  { el: $("labelPcie"), station: 1, ids: ["latch", "gpu"], localPos: gpuCasePosition.clone().add(new THREE.Vector3(0.38, 0.22, 0.12)), focus: "gpu" },
+  { el: $("labelPsu"), station: 1, ids: ["psu"], localPos: new THREE.Vector3(0.96, 0.74, -1.70), focus: "psu" },
+  { el: $("labelPower"), station: 1, ids: ["board", "cables"], localPos: new THREE.Vector3(-0.42, 3.88, -0.05), focus: "cables" }
+];
+
+// Make floating 3D pins clickable to execute or focus the socket!
+scenePins.forEach((pin) => {
+  if (!pin.el) return;
+  pin.el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const curr = stepPlan[state.stepIndex];
+    const targetId = (curr && pin.ids.includes(curr.id)) ? curr.id : pin.focus;
+    cameraChoreographer.focusPart(targetId);
+    handleAttempt(targetId);
+  });
+});
+
+const _projVec = new THREE.Vector3();
+function updateProjectedLabels() {
+  const width = renderer.domElement.clientWidth;
+  const height = renderer.domElement.clientHeight;
+  const curr = stepPlan[state.stepIndex];
+
+  for (const pin of scenePins) {
+    if (!pin.el) continue;
+    if (!state.showLabels || pin.station !== state.station) {
+      pin.el.classList.add("hidden");
+      continue;
+    }
+
+    _projVec.copy(pin.localPos);
+    _projVec.project(camera);
+
+    if (_projVec.z > 1 || _projVec.z < -1) {
+      pin.el.classList.add("hidden");
+      continue;
+    }
+
+    const x = (_projVec.x * 0.5 + 0.5) * width;
+    const y = (-(_projVec.y * 0.5) + 0.5) * height;
+
+    pin.el.classList.remove("hidden");
+    pin.el.style.left = `${x}px`;
+    pin.el.style.top = `${y}px`;
+
+    const isActivePin = Boolean(state.mode === "guided" && curr && pin.ids.includes(curr.id));
+    pin.el.classList.toggle("active-pin", isActivePin);
+  }
+}
+
+// =============================================================================
+// 8. COMPLETE UI EVENT HANDLERS (ALL BUTTONS & HOTKEYS WIRED)
+// =============================================================================
+
+function setStation(stationIdx, resetCam = true) {
+  state.station = stationIdx;
+  $("stationIndicator").textContent = stationIdx === 0 ? "STATION 01 / MOTHERBOARD BENCH" : "STATION 02 / CHASSIS INTEGRATION";
+  $("stationTitle").textContent = stationIdx === 0 ? "Station 01 · Motherboard Bench" : "Station 02 · Chassis & Power Integration";
+  $("stationDescription").textContent = stationIdx === 0
+    ? "ESD anti-static micro-component & socket installation"
+    : "Mid-tower chassis mounting, 1000W PSU wiring & PCIe 5.0 GPU seating";
+
+  $("previousStation").disabled = (stationIdx === 0);
+  $("nextStation").disabled = (stationIdx === 1);
+  $("progressOne").className = stationIdx === 0 ? "active" : "";
+  $("progressTwo").className = stationIdx === 1 ? "active" : "";
+  $("tabStation0").classList.toggle("active", stationIdx === 0);
+  $("tabStation1").classList.toggle("active", stationIdx === 1);
+  $("tabStation0").setAttribute("aria-selected", String(stationIdx === 0));
+  $("tabStation1").setAttribute("aria-selected", String(stationIdx === 1));
+
+  updatePartVisibility();
+  if (resetCam) cameraChoreographer.resetView();
+  renderInventory();
+}
+
+$("previousStation").addEventListener("click", () => setStation(0));
+$("nextStation").addEventListener("click", () => setStation(1));
+$("tabStation0").addEventListener("click", () => setStation(0));
+$("tabStation1").addEventListener("click", () => setStation(1));
+
+// Mode Switcher (Guided vs Assessment)
+function setSimulationMode(mode) {
+  state.mode = mode;
+  document.body.classList.toggle("assessment-mode", mode === "assessment");
+  $("guidedMode").classList.toggle("active", mode === "guided");
+  $("assessmentMode").classList.toggle("active", mode === "assessment");
+  $("guidedMode").setAttribute("aria-pressed", String(mode === "guided"));
+  $("assessmentMode").setAttribute("aria-pressed", String(mode === "assessment"));
+  renderInventory();
+  updateHUD();
+  showToast(mode === "guided" ? "Guided Lab Mode: Active step highlights & hints enabled." : "Assessment Mode: Step highlights hidden. Assemble in proper order!");
+}
+$("guidedMode").addEventListener("click", () => setSimulationMode("guided"));
+$("assessmentMode").addEventListener("click", () => setSimulationMode("assessment"));
+
+// Exploded View Toggle
+$("explodeToggle").addEventListener("click", () => {
+  state.exploded = !state.exploded;
+  $("explodeToggle").textContent = `Explode: ${state.exploded ? "on" : "off"}`;
+  $("explodeToggle").classList.toggle("active-toggle", state.exploded);
+  $("explodeToggle").setAttribute("aria-pressed", String(state.exploded));
+  applyExplodedOffsets();
+  showToast(state.exploded ? "Exploded X-Ray View active: Inspect socket layers." : "Normal assembly positions restored.");
+});
+
+// 3D Pins Toggle
+$("labelsToggle").addEventListener("click", () => {
+  state.showLabels = !state.showLabels;
+  $("labelsToggle").textContent = `Pins: ${state.showLabels ? "on" : "off"}`;
+  $("labelsToggle").classList.toggle("active-toggle", state.showLabels);
+  $("labelsToggle").setAttribute("aria-pressed", String(state.showLabels));
+});
+
+// Glass Side Panel Toggle
+$("glassToggle").addEventListener("click", () => {
+  glass.visible = !glass.visible;
+  $("glassToggle").textContent = `Glass: ${glass.visible ? "on" : "off"}`;
+  $("glassToggle").classList.toggle("active-toggle", glass.visible);
+  $("glassToggle").setAttribute("aria-pressed", String(glass.visible));
+});
+
+// Sound Toggle
+$("soundToggle").addEventListener("click", () => {
+  state.sound = !state.sound;
+  $("soundToggle").textContent = `Sound: ${state.sound ? "on" : "off"}`;
+  $("soundToggle").classList.toggle("active-toggle", state.sound);
+  $("soundToggle").setAttribute("aria-pressed", String(state.sound));
+});
+
+// Focus Model / Active Target Button
+$("focusView").addEventListener("click", () => {
+  const curr = stepPlan[state.stepIndex];
+  if (curr) {
+    cameraChoreographer.focusPart(curr.id);
+    showToast(`Camera focused on: ${curr.title}`);
+  } else {
+    cameraChoreographer.resetView();
+  }
+});
+
+// Camera Dock Preset Buttons
+document.querySelectorAll(".cam-pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".cam-pill").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const target = btn.getAttribute("data-cam");
+    if (target === "overview") cameraChoreographer.resetView();
+    else cameraChoreographer.focusPart(target);
+  });
+});
+
+// Pedagogical Hint & Perform Current Step Buttons
+$("hintButton").addEventListener("click", () => {
+  state.hintRequests++;
+  const curr = stepPlan[state.stepIndex];
+  if (curr) {
+    cameraChoreographer.focusPart(curr.id);
+    AssemblyFSM.set(FSM_STATES.PART_SELECTED, curr.id);
+    showToast(`💡 Hint: ${curr.hint}`);
+    setStatusMessage(`💡 Pedagogical Hint: ${curr.hint}`, "");
+  } else {
+    showToast("All steps completed! Click '⚡ Test Boot (POST)'.");
+  }
+});
+
+$("doCurrentStepBtn").addEventListener("click", () => {
+  const curr = stepPlan[state.stepIndex];
+  if (curr) executeStep(curr);
+  else $("postButton").click();
+});
+
+// Precision Tool Buttons
+$("cpuLeverButton").addEventListener("click", () => handleAttempt("cpuLever"));
+$("heatshieldButton").addEventListener("click", () => handleAttempt("shield"));
+$("ssdScrewButton").addEventListener("click", () => handleAttempt("ssdScrew"));
+$("pasteButton").addEventListener("click", () => handleAttempt("paste"));
+$("cableButton").addEventListener("click", () => handleAttempt("cables"));
+$("latchButton").addEventListener("click", () => handleAttempt("latch"));
+
+// Keyboard Shortcuts (1-6 for Precision Tools, Space for Next Step)
+window.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.key === "1") $("cpuLeverButton").click();
+  else if (e.key === "2") $("heatshieldButton").click();
+  else if (e.key === "3") $("ssdScrewButton").click();
+  else if (e.key === "4") $("pasteButton").click();
+  else if (e.key === "5") $("cableButton").click();
+  else if (e.key === "6") $("latchButton").click();
+});
+
+// Automation & Hands-On Playback Controls
+let isAutomating = false;
+
+$("handsOnStart").addEventListener("click", () => {
+  const curr = stepPlan[state.stepIndex];
+  if (curr) {
+    $("handsOnStatus").textContent = `Executed Step ${state.stepIndex + 1}: ${curr.title}`;
+    $("handsOnStatus").classList.add("active");
+    executeStep(curr);
+  } else {
+    showToast("Build already complete! Run POST diagnostics.");
+  }
+});
+
+$("handsOnStop").addEventListener("click", () => {
+  isAutomating = false;
+  $("handsOnStatus").textContent = "Hands-on sequence paused.";
+  $("handsOnStatus").classList.remove("active");
+});
+
+async function runAutoAssembly() {
+  if (isAutomating) return;
+  isAutomating = true;
+  $("handsOnStatus").textContent = "⚡ Auto-assembling all 15 steps...";
+  $("handsOnStatus").classList.add("active");
+
+  while (state.stepIndex < stepPlan.length && isAutomating) {
+    const step = stepPlan[state.stepIndex];
+    executeStep(step);
+    await new Promise((r) => setTimeout(r, 700));
+  }
+  isAutomating = false;
+  $("handsOnStatus").textContent = "✓ Auto-assembly complete. Ready for POST boot.";
+}
+
+async function runAutoDisassemble() {
+  if (isAutomating) return;
+  isAutomating = true;
+  $("handsOnStatus").textContent = "⏪ Disassembling components back to tray...";
+  $("handsOnStatus").classList.add("active");
+
+  while (state.stepIndex > 0 && isAutomating) {
+    undoLastStep();
+    await new Promise((r) => setTimeout(r, 450));
+  }
+  isAutomating = false;
+  $("handsOnStatus").textContent = "Teardown complete. All components returned to ESD tray.";
+  setStatusMessage("System disassembled to initial workbench state.");
+}
+
+$("autoAssemble").addEventListener("click", runAutoAssembly);
+$("autoDisassemble").addEventListener("click", runAutoDisassemble);
+$("stopAutomation").addEventListener("click", () => {
+  isAutomating = false;
+  $("handsOnStatus").textContent = "Automation stopped by user.";
+  $("handsOnStatus").classList.remove("active");
+  setStatusMessage("Automation halted.");
+});
+
+// Non-Destructive In-Memory Reset Build
+$("resetBuild").addEventListener("click", () => {
+  isAutomating = false;
+  while (state.stepIndex > 0) {
+    undoLastStep();
+  }
+  state.attempts = 0;
+  state.correctActions = 0;
+  state.dependencyErrors = 0;
+  state.startedAt = Date.now();
+  setStation(0);
+  updateHUD();
+  setStatusMessage("Workbench reset to Step 01. Open the CPU Socket Lever to begin.");
+  showToast("Workbench reset to initial state.");
+});
+
+// Panel Visibility Toggles
+$("inventoryToggle").addEventListener("click", () => {
+  document.body.classList.toggle("hide-inventory");
+  const hidden = document.body.classList.contains("hide-inventory");
+  $("inventoryToggle").textContent = hidden ? "Show Parts & Tools" : "Hide Parts & Tools";
+  $("inventoryToggle").setAttribute("aria-expanded", String(!hidden));
+});
+$("lessonToggle").addEventListener("click", () => {
+  document.body.classList.toggle("hide-lesson");
+  const hidden = document.body.classList.contains("hide-lesson");
+  $("lessonToggle").textContent = hidden ? "Show Guide & Telemetry" : "Hide Guide & Telemetry";
+  $("lessonToggle").setAttribute("aria-expanded", String(!hidden));
+});
+
+// =============================================================================
+// 9. UEFI BIOS POST DIAGNOSTICS & JSON TELEMETRY EXPORT
+// =============================================================================
+
+$("postButton").addEventListener("click", () => {
+  const watts = calculateSystemWattage();
+  const thermals = calculateSystemThermals();
+  const isComplete = (state.stepIndex >= stepPlan.length);
+  playTactileSound(isComplete ? "beep" : "error");
+
+  const checks = [
+    { label: "PROCESSOR (AM5 LGA1718)", ok: state.installed.cpu && !state.cpuLeverOpen, passText: "AMD RYZEN 7 9800X3D (8C/16T · 5.2 GHz BOOST)", failText: "POST 00: CPU NOT DETECTED OR SOCKET UNLOCKED" },
+    { label: "CPU COOLING & TIM LAYER", ok: state.installed.cooler && state.thermalPasteApplied, passText: `DUAL-TOWER PWM ACTIVE (${thermals.temp}°C NOMINAL)`, failText: `THERMAL FAULT: ${thermals.status}` },
+    { label: "MEMORY BUS (DDR5 A2/B2)", ok: state.installed.ram, passText: "32768 MB DDR5-6400 CL32 DUAL-CHANNEL INTERLEAVED", failText: "POST 53: NO USABLE SYSTEM MEMORY INSTALLED" },
+    { label: "NVMe STORAGE (M.2_1)", ok: state.installed.ssd && state.ssdScrewSecured && state.heatshield, passText: "2000 GB PCIe 5.0 x4 NVMe SSD (THERMAL ARMOR OK)", failText: "POST A2: M.2 BOOT DRIVE UNSECURED OR MISSING" },
+    { label: "CHASSIS & STANDOFF GROUND", ok: state.installed.board, passText: "X870 ATX MAINBOARD GROUNDED ON 9 STANDOFFS", failText: "WARN: MAINBOARD ON TEST BENCH (UNMOUNTED)" },
+    { label: "POWER DELIVERY & HARNESS", ok: state.installed.psu && state.cablesConnected, passText: `1000W 80+ GOLD · 24-PIN ATX & 8-PIN EPS OK (${watts}W LOAD)`, failText: "FAULT: 24-PIN ATX / 8-PIN EPS POWER LEADS DISCONNECTED" },
+    { label: "GRAPHICS BUS (PCIe 5.0 x16)", ok: state.installed.gpu && state.latchLocked, passText: "PCIe 5.0 x16 TRIPLE-FAN GPU INITIALIZED (LATCH LOCKED)", failText: "POST 97: VGA DISPLAY ADAPTER NOT SEATED" }
+  ];
+
+  const rowsHtml = checks.map((c) => `
+    <div class="bios-line">
+      <span>${c.label}</span>
+      <span class="${c.ok ? "pass" : "fail"}">${c.ok ? "✓ " + c.passText : "✗ " + c.failText}</span>
+    </div>
+  `).join("");
+
+  $("biosScreen").innerHTML = `
+    <div class="bios-brand">
+      <span>ENRIQCLASSROOM X870 UEFI BIOS DIAGNOSTIC UTILITY</span>
+      <span>BEEP CODE: ${isComplete ? "1 SHORT (PASS)" : "3 LONG (HARDWARE FAULT)"}</span>
+    </div>
+    ${rowsHtml}
+    <div class="bios-summary ${isComplete ? "" : "warning"}">
+      ${isComplete
+        ? "✓ POST CODE 00 (ALL SUBSYSTEMS NOMINAL) — OPERATING SYSTEM BOOTLOADER HANDOFF READY"
+        : `⚠ POST HALTED (${state.stepIndex} / 15 STEPS COMPLETED) — RESOLVE FLAGGED SUBSYSTEMS ABOVE`}
+    </div>
+  `;
+
+  $("reportGrid").innerHTML = `
+    <div class="report-cell"><small>Session ID</small><strong>${state.sessionId}</strong></div>
+    <div class="report-cell"><small>Time on Task</small><strong>${$("elapsedTime").textContent}</strong></div>
+    <div class="report-cell"><small>Sequence Accuracy</small><strong>${$("accuracyScore").textContent}</strong></div>
+    <div class="report-cell"><small>Assembly Progress</small><strong>${state.stepIndex} / 15 Steps</strong></div>
+  `;
+  $("postModal").classList.add("open");
+});
+
+$("closeModal").addEventListener("click", () => $("postModal").classList.remove("open"));
+$("closeModalBottom").addEventListener("click", () => $("postModal").classList.remove("open"));
+
+// Export Diagnostic Session JSON Report
+$("saveBuild").addEventListener("click", () => {
+  const report = {
+    platform: "EnriQclassroom BuildHub 3D PC Simulator",
+    sessionId: state.sessionId,
+    timestamp: new Date().toISOString(),
+    mode: state.mode,
+    completedSteps: state.stepIndex,
+    totalSteps: stepPlan.length,
+    installedComponents: state.installed,
+    wattageDraw: calculateSystemWattage(),
+    thermals: calculateSystemThermals(),
+    accuracy: $("accuracyScore").textContent,
+    dependencyErrors: state.dependencyErrors,
+    elapsedTime: $("elapsedTime").textContent,
+    history: state.history
+  };
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `EnriQclassroom-BuildHub-${state.sessionId}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Diagnostic JSON report exported!");
+});
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// =============================================================================
+// 10. 60FPS RENDER & CHOREOGRAPHY LOOP
+// =============================================================================
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  const time = clock.getElapsedTime();
+
+  TweenEngine.update(delta * 1000);
+  controls.update();
+  ghostManager.pulse(time);
+
+  // Spin all axial fan rotors smoothly around their Z axis
+  const fanSpeed = state.cablesConnected ? 7.5 : 3.2;
+  for (const rotor of spinningFanRotors) {
+    rotor.rotation.z -= delta * fanSpeed;
+  }
+
+  // Project 3D socket pins to 2D viewport coordinates
+  updateProjectedLabels();
+
+  if (composer) {
+    composer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
+}
+
+// Initialize Tray Positions & Start Simulation
+for (const def of componentDefs) {
+  if (def.obj && !def.fixed) {
+    def.obj.position.copy(trayPosition(def));
+  }
+}
+updateInspector("cpu");
+updatePartVisibility();
+renderInventory();
+updateHUD();
+setInterval(updateHUD, 1000);
+animate();
+</script>
+</body>
+</html>

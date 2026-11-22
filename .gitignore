@@ -1,0 +1,21 @@
+# Environment
+.env
+.env.local
+
+# Storage and logs
+storage/logs/*.log
+storage/learning-sheets/*
+!storage/learning-sheets/.gitkeep
+!storage/learning-sheets/.htaccess
+!storage/.htaccess
+
+# Node / Dependencies
+node_modules/
+package-lock.json
+
+# IDE & OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+

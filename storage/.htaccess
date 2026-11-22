@@ -1,0 +1,4 @@
+# Deny all HTTP access to storage
+Order Deny,Allow
+Deny from all
+

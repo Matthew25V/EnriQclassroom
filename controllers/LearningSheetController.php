@@ -1,0 +1,155 @@
+<?php
+/**
+ * Learning Sheets Controller
+ */
+
+declare(strict_types=1);
+
+namespace EnriKlassroom\Controllers;
+
+use EnriKlassroom\Core\Auth;
+use EnriKlassroom\Core\Session;
+use EnriKlassroom\Core\CSRF;
+use EnriKlassroom\Core\Validator;
+use EnriKlassroom\Core\Response;
+use EnriKlassroom\Models\LearningSheet;
+use EnriKlassroom\Models\LearningCategory;
+use EnriKlassroom\Models\AuditLog;
+use EnriKlassroom\Services\FileUploadService;
+use EnriKlassroom\Middleware\RoleMiddleware;
+use EnriKlassroom\Middleware\AuthMiddleware;
+use Exception;
+
+class LearningSheetController
+{
+    /**
+     * Display Digital Learning Sheets
+     */
+    public static function index(): array
+    {
+        $categoryId = isset($_GET['category']) ? (int)$_GET['category'] : null;
+        $search = isset($_GET['search']) ? trim((string)$_GET['search']) : null;
+
+        $categories = LearningCategory::all();
+        $sheets = LearningSheet::allPublished($categoryId, $search);
+
+        return [
+            'categories'        => $categories,
+            'sheets'            => $sheets,
+            'selected_category' => $categoryId,
+            'search_term'       => $search
+        ];
+    }
+
+    /**
+     * Handle File Upload (Teacher or Administrator only)
+     */
+    public static function upload(): void
+    {
+        RoleMiddleware::handle(['ict_teacher', 'shs_admin']);
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            Response::redirect('learning-sheets.php');
+        }
+
+        if (!CSRF::validateRequest()) {
+            Session::setFlash('error', 'Security token invalid.');
+            Response::redirect('learning-sheets.php');
+        }
+
+        $validator = Validator::make($_POST)
+            ->required('title')
+            ->required('category_id')
+            ->required('description');
+
+        if ($validator->fails() || !isset($_FILES['sheet_file'])) {
+            Session::setFlash('error', 'Please fill in all sheet details and select a valid file.');
+            Response::redirect('learning-sheets.php');
+        }
+
+        try {
+            // Upload through secure service
+            $uploadData = FileUploadService::uploadSheet($_FILES['sheet_file']);
+
+            $sheetId = LearningSheet::create([
+                'uploaded_by_user_id' => Auth::id(),
+                'category_id'         => (int)$_POST['category_id'],
+                'title'               => trim($_POST['title']),
+                'description'         => trim($_POST['description']),
+                'file_path'           => $uploadData['file_path'],
+                'original_filename'   => $uploadData['original_filename'],
+                'mime_type'           => $uploadData['mime_type'],
+                'file_size'           => $uploadData['file_size'],
+                'publication_status'  => 'published'
+            ]);
+
+            AuditLog::record(Auth::id(), 'SHEET_UPLOADED', 'SHEET', $sheetId, "Uploaded sheet: {$_POST['title']}");
+
+            Session::setFlash('success', 'Digital Learning Sheet successfully uploaded and published!');
+            Response::redirect('learning-sheets.php');
+
+        } catch (Exception $e) {
+            Session::setFlash('error', 'Upload failed: ' . $e->getMessage());
+            Response::redirect('learning-sheets.php');
+        }
+    }
+
+    /**
+     * Protected File Download
+     * Requires valid authenticated session
+     */
+    public static function download(int $sheetId): void
+    {
+        AuthMiddleware::handle();
+
+        $sheet = LearningSheet::findById($sheetId);
+        if (!$sheet || $sheet['publication_status'] !== 'published') {
+            Response::abort(404, 'The requested learning sheet does not exist or is not published.');
+        }
+
+        $config = require dirname(__DIR__) . '/config/app.php';
+        $fullPath = $config['uploads']['storage_path'] . $sheet['file_path'];
+
+        if (!file_exists($fullPath) || !is_readable($fullPath)) {
+            Response::abort(404, 'The underlying storage file could not be located on the server.');
+        }
+
+        AuditLog::record(Auth::id(), 'SHEET_DOWNLOADED', 'SHEET', $sheetId, "Downloaded sheet: {$sheet['title']}");
+
+        // Send headers for protected download
+        header('Content-Description: File Transfer');
+        header('Content-Type: ' . $sheet['mime_type']);
+        header('Content-Disposition: attachment; filename="' . str_replace('"', '', $sheet['original_filename']) . '"');
+        header('Expires: 0');
+        header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
+        header('Pragma: public');
+        header('Content-Length: ' . filesize($fullPath));
+
+        // Clear output buffers
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
+
+        readfile($fullPath);
+        exit;
+    }
+
+    /**
+     * Delete Learning Sheet
+     */
+    public static function delete(int $id): void
+    {
+        RoleMiddleware::handle(['ict_teacher', 'shs_admin']);
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !CSRF::validateRequest()) {
+            Response::redirect('learning-sheets.php');
+        }
+
+        LearningSheet::delete($id);
+        AuditLog::record(Auth::id(), 'SHEET_DELETED', 'SHEET', $id, "Deleted sheet ID: {$id}");
+
+        Session::setFlash('success', 'Learning sheet removed successfully.');
+        Response::redirect('learning-sheets.php');
+    }
+}
+
