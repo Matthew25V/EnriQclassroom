@@ -35,8 +35,9 @@ $currentUser = Auth::user();
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Application Design System (Cache-Busted v5.3) -->
-    <link rel="stylesheet" href="<?= Response::asset('css/app.css') ?>?v=5.3">
+    <!-- Application Design System (Auto Cache-Busted v5.5) -->
+    <?php $cssVersion = @filemtime(dirname(__DIR__, 2) . '/public/assets/css/app.css') ?: '5.5'; ?>
+    <link rel="stylesheet" href="<?= Response::asset('css/app.css') ?>?v=<?= $cssVersion ?>">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>

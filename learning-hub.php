@@ -61,6 +61,24 @@ require __DIR__ . '/views/layouts/header.php';
 </section>
 
 <section class="container section-pb">
+    <!-- Featured ICT Literacy Learning Hub Callout -->
+    <div class="card card-compact mb-6" style="border-left: 4px solid var(--royal);">
+        <div class="flex-between">
+            <div>
+                <span class="badge badge-primary mb-2">NEW INTERACTIVE PATHWAY</span>
+                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 0 0 0.25rem;">
+                    ICT Literacy Learning Hub: Word Processing, Databases &amp; Web Designing
+                </h2>
+                <p class="text-sm text-secondary" style="margin: 0;">
+                    Practice Microsoft Word formatting, Microsoft Access table queries, and Visual Studio Code web layers with diagnostic checks and progress tracking.
+                </p>
+            </div>
+            <a class="btn btn-primary" href="<?= Response::url('ict-literacy-hub.php') ?>">
+                Launch ICT Literacy Hub &rarr;
+            </a>
+        </div>
+    </div>
+
     <!-- Filter and Search Bar -->
     <div class="card card-compact mb-6">
         <form action="<?= Response::url('learning-hub.php') ?>" method="GET" class="filter-form">

@@ -199,13 +199,19 @@ use EnriKlassroom\Services\QuizGradingService;
 use EnriKlassroom\Services\KnowledgeAssistantService;
 
 // 3.1 Authentication & Password Verification
-$student = User::findByEmail('student@enriklassroom.local');
-$teacher = User::findByEmail('teacher@enriklassroom.local');
+$adminTest  = User::findByEmail('admin@test.com');
+$adminLocal = User::findByEmail('admin@enriklassroom.local');
+$student    = User::findByEmail('student@enriklassroom.local');
+$teacher    = User::findByEmail('teacher@enriklassroom.local');
 
+$adminTestOk  = ($adminTest && password_verify('Admin@123', $adminTest['password_hash']));
+$adminLocalOk = ($adminLocal && password_verify('Admin@123', $adminLocal['password_hash']));
 $studentLoginOk = ($student && password_verify('Student@123', $student['password_hash']));
 $teacherLoginOk = ($teacher && password_verify('Teacher@123', $teacher['password_hash']));
 $invalidLoginOk = ($student && !password_verify('BadPass123', $student['password_hash']));
 
+echo "  [OK] Admin (test) password verification: " . ($adminTestOk ? 'PASS' : 'FAIL') . PHP_EOL;
+echo "  [OK] Admin (local) password verification: " . ($adminLocalOk ? 'PASS' : 'FAIL') . PHP_EOL;
 echo "  [OK] Student password verification: " . ($studentLoginOk ? 'PASS' : 'FAIL') . PHP_EOL;
 echo "  [OK] Teacher password verification: " . ($teacherLoginOk ? 'PASS' : 'FAIL') . PHP_EOL;
 echo "  [OK] Invalid password rejection: " . ($invalidLoginOk ? 'PASS' : 'FAIL') . PHP_EOL;

@@ -60,15 +60,76 @@ require __DIR__ . '/views/layouts/header.php';
         </p>
     </div>
     <div class="flex-wrap-gap">
-        <a class="btn btn-primary" href="<?= Response::url('learning-hub.php') ?>">
-            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            <span>Continue Studying</span>
+        <a class="btn btn-primary" href="<?= Response::url('ict-literacy-hub.php') ?>">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>ICT Literacy Hub</span>
+        </a>
+        <a class="btn btn-secondary" href="<?= Response::url('learning-hub.php') ?>">
+            <span>Curriculum Catalog</span>
         </a>
         <a class="btn btn-secondary" href="<?= Response::url('hardware-simulation-hub.php') ?>">
             <span>Open Hardware Lab</span>
         </a>
     </div>
 </div>
+
+<!-- ICT Literacy Learning Hub Progress Summary -->
+<?php
+    $hubSummary = $data['ict_hub']['summary'] ?? null;
+    $hubModules = $data['ict_hub']['modules'] ?? [];
+?>
+<?php if ($hubSummary && !empty($hubModules)): ?>
+    <section class="card mb-8" aria-label="ICT Literacy Learning Hub Progress">
+        <div class="card-header">
+            <div>
+                <span class="badge badge-primary mb-2">INTERACTIVE COMPETENCY TRACK</span>
+                <h2 class="card-title" style="font-size: 1.2rem;">ICT Literacy Learning Hub</h2>
+                <p class="text-xs text-muted" style="margin: 0.2rem 0 0;">
+                    <?= (int)$hubSummary['modules_completed'] ?> / <?= (int)$hubSummary['total_modules'] ?> Modules Completed &bull;
+                    <?= (int)$hubSummary['lessons_completed'] ?> / <?= (int)$hubSummary['total_lessons'] ?> Lessons &bull;
+                    <?= (int)$hubSummary['activities_completed'] ?> / <?= (int)$hubSummary['total_activities'] ?> Activities &bull;
+                    Overall: <strong><?= (int)$hubSummary['overall_progress'] ?>%</strong>
+                </p>
+            </div>
+            <a class="btn btn-primary btn-sm" href="<?= Response::url('ict-literacy-hub.php') ?>">
+                Open ICT Literacy Hub &rarr;
+            </a>
+        </div>
+
+        <div class="ict-progress-track mb-4">
+            <div class="ict-progress-fill <?= (int)$hubSummary['overall_progress'] === 100 ? 'is-complete' : '' ?>" style="width: <?= (int)$hubSummary['overall_progress'] ?>%;"></div>
+        </div>
+
+        <div class="grid-3">
+            <?php foreach ($hubModules as $hm):
+                $hmm = $hm['metrics'];
+            ?>
+                <div class="inset-box flex-col-card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem;">
+                    <div>
+                        <div class="flex-between mb-2">
+                            <div class="flex-wrap-gap" style="gap: 0.5rem;">
+                                <img src="<?= Response::asset($hm['icon']) ?>" alt="<?= Response::e($hm['reference_app']) ?> icon" style="width: 28px; height: 28px;">
+                                <strong style="font-size: 0.95rem;"><?= Response::e($hm['title']) ?></strong>
+                            </div>
+                            <span class="badge <?= $hmm['is_completed'] ? 'badge-success' : ($hmm['status'] === 'in_progress' ? 'badge-warning' : 'badge-gray') ?>">
+                                <?= (int)$hmm['progress_pct'] ?>%
+                            </span>
+                        </div>
+                        <div class="text-xs text-muted">
+                            <?= Response::e($hm['reference_app']) ?> &bull; Lessons <?= (int)$hmm['lessons_done'] ?>/<?= (int)$hmm['total_lessons'] ?>
+                            <?php if ($hmm['has_assessment_attempt']): ?>
+                                &bull; Best Quiz: <?= (float)$hmm['best_assessment_score'] ?>%
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <a class="btn btn-secondary btn-sm btn-block" href="<?= Response::url('ict-module.php?module=' . urlencode($hm['key'])) ?>">
+                        <?= Response::e($hmm['action_label']) ?> &rarr;
+                    </a>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+<?php endif; ?>
 
 <!-- Telemetry Stat Cards -->
 <div class="grid-4 mb-8">

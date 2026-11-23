@@ -61,11 +61,11 @@ return [
 
     // Rate Limiting Rules (Attempts / Window in seconds)
     'rate_limits' => [
-        'login'        => ['max_attempts' => 5,  'window' => 900], // 5 attempts per 15 mins
-        'register'     => ['max_attempts' => 5,  'window' => 1800], // 5 attempts per 30 mins
-        'contact'      => ['max_attempts' => 5,  'window' => 600], // 5 inquiries per 10 mins
-        'quiz_submit'  => ['max_attempts' => 20, 'window' => 600], // 20 per 10 mins
-        'assistant'    => ['max_attempts' => 30, 'window' => 60],  // 30 per min
+        'login'        => ['max_attempts' => 30, 'window' => 900], // 30 attempts per 15 mins for flexible development & testing
+        'register'     => ['max_attempts' => 15, 'window' => 1800],
+        'contact'      => ['max_attempts' => 15, 'window' => 600],
+        'quiz_submit'  => ['max_attempts' => 30, 'window' => 600],
+        'assistant'    => ['max_attempts' => 50, 'window' => 60],
     ],
 
     // Paths

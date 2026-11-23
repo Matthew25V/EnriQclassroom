@@ -76,6 +76,28 @@ require __DIR__ . '/views/layouts/header.php';
         </form>
     </div>
 
+    <!-- Category Quick Filter Pills -->
+    <div class="pill-scroll" aria-label="Learning sheets category filter">
+        <a class="btn btn-sm <?= empty($data['selected_category']) ? 'btn-primary' : 'btn-secondary' ?>" href="<?= Response::url('learning-sheets.php') ?>">
+            All Sheets
+        </a>
+        <?php foreach ($data['categories'] as $cat): ?>
+            <a class="btn btn-sm <?= $data['selected_category'] === (int)$cat['category_id'] ? 'btn-primary' : 'btn-secondary' ?>"
+               href="<?= Response::url('learning-sheets.php?category=' . (int)$cat['category_id']) ?>">
+                <?= Response::e($cat['category_name']) ?>
+            </a>
+        <?php endforeach; ?>
+    </div>
+
+    <div class="flex-between mb-4">
+        <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+            Available Worksheets &amp; Reference Guides
+        </h2>
+        <span class="font-mono text-xs text-muted">
+            Showing <?= count($data['sheets']) ?> Downloadable PDF Sheet<?= count($data['sheets']) === 1 ? '' : 's' ?>
+        </span>
+    </div>
+
     <!-- Sheets Grid -->
     <?php if (empty($data['sheets'])): ?>
         <div class="card empty-state">

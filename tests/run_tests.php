@@ -57,6 +57,16 @@ use EnriKlassroom\Core\Response;
 // ----------------------------------------------------
 echo "\n[TEST 1] Testing User Authentication & Passwords..." . PHP_EOL;
 
+$adminTest = User::findByEmail('admin@test.com');
+assert($adminTest !== null, "Admin test account (admin@test.com) not found");
+assert(password_verify('Admin@123', $adminTest['password_hash']), "Admin test password verification failed");
+echo "  ✓ Admin test login verified: 'admin@test.com' with 'Admin@123'" . PHP_EOL;
+
+$adminLocal = User::findByEmail('admin@enriklassroom.local');
+assert($adminLocal !== null, "Admin local account (admin@enriklassroom.local) not found");
+assert(password_verify('Admin@123', $adminLocal['password_hash']), "Admin local password verification failed");
+echo "  ✓ Admin local login verified: 'admin@enriklassroom.local' with 'Admin@123'" . PHP_EOL;
+
 $teacher = User::findByEmail('teacher@enriklassroom.local');
 assert($teacher !== null, "Teacher account not found");
 assert(password_verify('Teacher@123', $teacher['password_hash']), "Teacher password verification failed");

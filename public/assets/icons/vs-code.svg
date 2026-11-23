@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Web Designing - Visual Studio Code Concept Icon">
+  <rect x="4" y="6" width="56" height="52" rx="12" fill="#0F172A"/>
+  <path d="M44.6 12.2l9.4 4.5v30.6l-9.4 4.5c-.9.4-2 .2-2.7-.5L24.4 35.1l-7.9 6c-.8.6-1.9.5-2.6-.1l-2.6-2.4c-.8-.7-.8-2 0-2.7L18.4 32l-7.1-3.9c-.8-.7-.8-2 0-2.7l2.6-2.4c.7-.6 1.8-.7 2.6-.1l7.9 6L41.9 12.7c.7-.7 1.8-.9 2.7-.5z" fill="#007ACC"/>
+  <path d="M44.6 12.2L24.4 32l20.2 19.8c.7.4 1.6.4 2.4 0l7-3.4V15.6l-7-3.4c-.8-.4-1.7-.4-2.4 0z" fill="#23A9F2"/>
+  <path d="M44 22.8L32.8 32 44 41.2V22.8z" fill="#0F172A"/>
+</svg>

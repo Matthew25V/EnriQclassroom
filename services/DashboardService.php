@@ -8,6 +8,10 @@ declare(strict_types=1);
 
 namespace EnriKlassroom\Services;
 
+require_once dirname(__DIR__) . '/models/IctHubProgress.php';
+require_once __DIR__ . '/IctHubCurriculum.php';
+require_once __DIR__ . '/IctHubService.php';
+
 use EnriKlassroom\Config\Database;
 use EnriKlassroom\Models\User;
 use EnriKlassroom\Models\LearningModule;
@@ -31,6 +35,7 @@ class DashboardService
         $pendingRecs = LearningRecommendation::getPendingForUser($userId);
         $modules = LearningModule::allPublished();
         $topicPerformance = QuizAttempt::getTopicPerformance($userId);
+        $ictHub = IctHubService::getHubOverview($userId);
 
         return [
             'total_assessments' => $stats['total'],
@@ -39,7 +44,8 @@ class DashboardService
             'pending_recs'      => $pendingRecs,
             'recent_attempts'   => $recentAttempts,
             'modules'           => array_slice($modules, 0, 4),
-            'topic_performance' => $topicPerformance
+            'topic_performance' => $topicPerformance,
+            'ict_hub'           => $ictHub,
         ];
     }
 
