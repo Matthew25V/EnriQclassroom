@@ -24,9 +24,9 @@ class LearningController
      */
     public static function index(): array
     {
-        $categoryId = isset($_GET['category']) ? (int)$_GET['category'] : null;
-        $difficulty = isset($_GET['difficulty']) ? trim((string)$_GET['difficulty']) : null;
-        $search = isset($_GET['search']) ? trim((string)$_GET['search']) : null;
+        $categoryId = isset($_GET['category']) && is_scalar($_GET['category']) ? (int)$_GET['category'] : null;
+        $difficulty = isset($_GET['difficulty']) && is_string($_GET['difficulty']) ? trim($_GET['difficulty']) : null;
+        $search = isset($_GET['search']) && is_string($_GET['search']) ? trim($_GET['search']) : null;
 
         $categories = LearningCategory::allWithCounts();
         $modules = LearningModule::filter($categoryId, $search, $difficulty);
@@ -72,13 +72,17 @@ class LearningController
     {
         RoleMiddleware::handle(['ict_teacher', 'shs_admin']);
 
+        $isFromAdmin = (!empty($_POST['redirect_to']) && $_POST['redirect_to'] === 'admin-dashboard.php' && Auth::isAdmin());
+        $formRedirect = $isFromAdmin ? 'teacher-dashboard.php?return_to=admin-dashboard.php#moduleForm' : 'teacher-dashboard.php';
+        $successRedirect = $isFromAdmin ? 'admin-dashboard.php#adminModuleManager' : 'teacher-dashboard.php';
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            Response::redirect('teacher-dashboard.php');
+            Response::redirect($formRedirect);
         }
 
         if (!CSRF::validateRequest()) {
             Session::setFlash('error', 'Security token invalid.');
-            Response::redirect('teacher-dashboard.php');
+            Response::redirect($formRedirect);
         }
 
         $validator = Validator::make($_POST)
@@ -90,7 +94,13 @@ class LearningController
 
         if ($validator->fails()) {
             Session::setFlash('error', 'All module fields are required.');
-            Response::redirect('teacher-dashboard.php');
+            Response::redirect($formRedirect);
+        }
+
+        $categoryId = (int)$_POST['category_id'];
+        if (LearningCategory::findById($categoryId) === null) {
+            Session::setFlash('error', 'Selected curriculum category does not exist.');
+            Response::redirect($formRedirect);
         }
 
         $moduleId = !empty($_POST['module_id']) ? (int)$_POST['module_id'] : null;
@@ -115,15 +125,20 @@ class LearningController
             ? $_POST['publication_status']
             : 'published';
 
+        $allowedDiffs = ['Beginner', 'Intermediate', 'Advanced'];
+        $difficulty = in_array($_POST['difficulty_level'] ?? '', $allowedDiffs, true)
+            ? $_POST['difficulty_level']
+            : 'Beginner';
+
         $data = [
-            'category_id'         => (int)$_POST['category_id'],
+            'category_id'         => $categoryId,
             'created_by_user_id'  => Auth::id(),
             'title'               => $title,
             'slug'                => $slug,
             'description'         => trim($_POST['description']),
             'learning_objectives' => trim($_POST['learning_objectives']),
             'content'             => trim($_POST['content']),
-            'difficulty_level'    => $_POST['difficulty_level'] ?? 'Beginner',
+            'difficulty_level'    => $difficulty,
             'estimated_duration'  => trim($_POST['estimated_duration'] ?? '15 mins'),
             'publication_status'  => $pubStatus
         ];
@@ -138,7 +153,7 @@ class LearningController
             Session::setFlash('success', "New learning module \"{$title}\" published successfully.");
         }
 
-        Response::redirect('teacher-dashboard.php');
+        Response::redirect($successRedirect);
     }
 
     /**

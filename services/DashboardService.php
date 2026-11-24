@@ -33,7 +33,7 @@ class DashboardService
         $stats = AssessmentResult::getStatsForUser($userId);
         $recentAttempts = QuizAttempt::getByUserId($userId, 5);
         $pendingRecs = LearningRecommendation::getPendingForUser($userId);
-        $modules = LearningModule::allPublished();
+        $modules = LearningModule::recentPublished(4);
         $topicPerformance = QuizAttempt::getTopicPerformance($userId);
         $ictHub = IctHubService::getHubOverview($userId);
 
@@ -43,7 +43,7 @@ class DashboardService
             'average_score'     => $stats['average'],
             'pending_recs'      => $pendingRecs,
             'recent_attempts'   => $recentAttempts,
-            'modules'           => array_slice($modules, 0, 4),
+            'modules'           => $modules,
             'topic_performance' => $topicPerformance,
             'ict_hub'           => $ictHub,
         ];

@@ -38,8 +38,24 @@ class AssessmentController
             Response::redirect('learning-hub.php');
         }
 
+        // Issue a one-time submission nonce to prevent duplicate POST / double-click replays
+        Session::start();
+        $nonces = Session::get('_quiz_nonces', []);
+        if (!is_array($nonces)) {
+            $nonces = [];
+        }
+        $now = time();
+        $nonces = array_filter($nonces, static fn($meta) => is_array($meta) && ($now - (int)($meta['ts'] ?? 0)) <= 7200);
+        if (count($nonces) >= 20) {
+            $nonces = array_slice($nonces, -19, null, true);
+        }
+        $submitNonce = bin2hex(random_bytes(16));
+        $nonces[$submitNonce] = ['quiz_id' => $quizId, 'ts' => $now];
+        Session::set('_quiz_nonces', $nonces);
+
         return [
-            'quiz' => $quiz
+            'quiz'             => $quiz,
+            'submission_nonce' => $submitNonce
         ];
     }
 
@@ -68,6 +84,17 @@ class AssessmentController
             Response::redirect('learning-hub.php');
         }
 
+        // 3. Validate & consume one-time submission nonce
+        $nonce = is_string($_POST['submission_nonce'] ?? null) ? trim($_POST['submission_nonce']) : '';
+        $nonces = Session::get('_quiz_nonces', []);
+        $nonceMeta = ($nonce !== '' && is_array($nonces) && isset($nonces[$nonce])) ? $nonces[$nonce] : null;
+        if (!is_array($nonceMeta) || (int)($nonceMeta['quiz_id'] ?? 0) !== $quizId) {
+            Session::setFlash('error', 'This assessment submission was already processed or has expired. Please start a fresh attempt.');
+            Response::redirect('dashboard.php');
+        }
+        unset($nonces[$nonce]);
+        Session::set('_quiz_nonces', $nonces);
+
         $submittedAnswers = $_POST['answers'] ?? [];
         if (!is_array($submittedAnswers)) {
             $submittedAnswers = [];
@@ -81,7 +108,11 @@ class AssessmentController
             Response::redirect("quiz-review.php?attempt_id={$result['attempt_id']}");
 
         } catch (Exception $e) {
-            Session::setFlash('error', 'Grading error: ' . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] Quiz Submission Error: " . $e->getMessage() . PHP_EOL, 3, dirname(__DIR__) . '/storage/logs/database.log');
+            $msg = (env('APP_ENV', 'production') === 'development' && env('APP_DEBUG', false) === true)
+                ? 'Grading error: ' . $e->getMessage()
+                : 'Assessment grading could not be completed. Please try again.';
+            Session::setFlash('error', $msg);
             Response::redirect("take-quiz.php?id={$quizId}");
         }
     }
@@ -98,8 +129,8 @@ class AssessmentController
             Response::abort(404, 'Assessment record could not be found.');
         }
 
-        // Students can only view their own attempts; Teachers and Admins can view any
-        if (Auth::isStudent() && (int)$attempt['user_id'] !== Auth::id()) {
+        // Positive RBAC allowlist: only the attempt owner or ICT Teacher / SHS Admin may inspect
+        if ((int)$attempt['user_id'] !== Auth::id() && !Auth::hasRole(['ict_teacher', 'shs_admin'])) {
             Response::abort(403, 'You do not have permission to inspect another student\'s assessment attempt.');
         }
 

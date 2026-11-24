@@ -33,21 +33,6 @@ class AssessmentResult
         return (int)$pdo->lastInsertId();
     }
 
-    public static function getByUser(int $userId): array
-    {
-        $pdo = Database::pdo();
-        $stmt = $pdo->prepare("
-            SELECT ar.*, q.title AS quiz_title, c.category_name
-            FROM assessment_results ar
-            JOIN quizzes q ON ar.quiz_id = q.quiz_id
-            JOIN learning_categories c ON q.category_id = c.category_id
-            WHERE ar.user_id = :user_id
-            ORDER BY ar.completed_at DESC
-        ");
-        $stmt->execute(['user_id' => $userId]);
-        return $stmt->fetchAll();
-    }
-
     public static function getStatsForUser(int $userId): array
     {
         $pdo = Database::pdo();

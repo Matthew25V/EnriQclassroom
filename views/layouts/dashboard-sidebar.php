@@ -4,6 +4,7 @@
  */
 
 use EnriKlassroom\Core\Auth;
+use EnriKlassroom\Core\CSRF;
 use EnriKlassroom\Core\Response;
 
 $dashNav = $dashNav ?? 'overview';
@@ -175,10 +176,13 @@ $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? sub
                 <span class="dash-user-role"><?= Response::e($roleLabel) ?></span>
             </div>
         </div>
-        <a class="btn btn-dark btn-sm btn-block" href="<?= Response::url('logout.php') ?>" title="Sign Out">
-            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span>Sign Out</span>
-        </a>
+        <form action="<?= Response::url('logout.php') ?>" method="POST" style="margin: 0;">
+            <?= CSRF::field() ?>
+            <button class="btn btn-dark btn-sm btn-block" type="submit" title="Sign Out">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>Sign Out</span>
+            </button>
+        </form>
     </div>
 </aside>
 

@@ -22,7 +22,7 @@ class Session
         }
 
         // Configure session cookie parameters
-        $isHttps = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on')
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
             || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
 
         session_set_cookie_params([
@@ -137,17 +137,6 @@ class Session
     }
 
     /**
-     * Get and clear all flash messages
-     */
-    public static function getAllFlashes(): array
-    {
-        self::start();
-        $flashes = $_SESSION['_flash'] ?? [];
-        unset($_SESSION['_flash']);
-        return $flashes;
-    }
-
-    /**
      * Completely destroy session and clear session cookie
      */
     public static function destroy(): void
@@ -156,15 +145,14 @@ class Session
             $_SESSION = [];
             if (ini_get('session.use_cookies')) {
                 $params = session_get_cookie_params();
-                setcookie(
-                    session_name(),
-                    '',
-                    time() - 42000,
-                    $params['path'],
-                    $params['domain'],
-                    $params['secure'],
-                    $params['httponly']
-                );
+                setcookie(session_name(), '', [
+                    'expires'  => time() - 42000,
+                    'path'     => $params['path'],
+                    'domain'   => $params['domain'],
+                    'secure'   => (bool)$params['secure'],
+                    'httponly' => (bool)$params['httponly'],
+                    'samesite' => $params['samesite'] ?? 'Lax'
+                ]);
             }
             session_destroy();
         }

@@ -22,6 +22,20 @@ use EnriKlassroom\Services\KnowledgeAssistantService;
 
 // AJAX Query Endpoint
 if (isset($_GET['action']) && $_GET['action'] === 'query') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        Response::json([
+            'success' => false,
+            'message' => 'Method not allowed.'
+        ], 405);
+    }
+
+    if (!CSRF::validateRequest()) {
+        Response::json([
+            'success' => false,
+            'message' => 'Invalid or expired security token. Please refresh the page.'
+        ], 403);
+    }
+
     // Rate limit assistant requests (30 per min)
     if (!RateLimiter::check('assistant', 30, 60)) {
         Response::json([
@@ -30,7 +44,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'query') {
         ], 429);
     }
 
-    $query = trim($_POST['query'] ?? '');
+    $query = mb_substr(is_string($_POST['query'] ?? null) ? trim($_POST['query']) : '', 0, 500);
     $result = KnowledgeAssistantService::ask($query);
     Response::json($result);
 }

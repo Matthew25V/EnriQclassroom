@@ -85,8 +85,7 @@ class IctHubProgress
      */
     public static function saveProgress(int $userId, string $moduleKey, array $fields): void
     {
-        self::ensureStarted($userId, $moduleKey);
-        $current = self::getForUserAndModule($userId, $moduleKey) ?? [];
+        $current = self::ensureStarted($userId, $moduleKey);
 
         $status = $fields['status'] ?? ($current['status'] ?? 'in_progress');
         $diagCompleted = array_key_exists('diagnostic_completed', $fields)
@@ -374,22 +373,6 @@ class IctHubProgress
             ];
         }
         return $stats;
-    }
-
-    /**
-     * Look up an assessment attempt strictly by ID (caller verifies user_id ownership)
-     */
-    public static function findAssessmentById(int $attemptId): ?array
-    {
-        $pdo = Database::pdo();
-        $stmt = $pdo->prepare("SELECT * FROM ict_assessment_attempts WHERE attempt_id = :id LIMIT 1");
-        $stmt->execute(['id' => $attemptId]);
-        $row = $stmt->fetch();
-        if (!$row) {
-            return null;
-        }
-        $row['answers'] = !empty($row['answers_json']) ? (json_decode($row['answers_json'], true) ?: []) : [];
-        return $row;
     }
 
     private static function decodeProgressRow(array $row): array

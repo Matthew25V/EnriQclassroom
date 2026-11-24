@@ -19,8 +19,9 @@ document.addEventListener('DOMContentLoaded', () => {
             contentHtml += `<div class="font-mono text-xs mb-1" style="color: var(--primary-text); font-weight: 700; text-transform: uppercase;">${escapeHtml(topic)}</div>`;
         }
 
-        // Basic markdown formatting: **bold** and *italic*
+        // Basic markdown formatting: **bold**, *italic*, and `code`
         let formattedText = escapeHtml(text)
+            .replace(/`([^`\n]+)`/g, '<code>$1</code>')
             .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
             .replace(/\*(.*?)\*/g, '<em>$1</em>')
             .replace(/\n/g, '<br>');
@@ -61,9 +62,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function escapeHtml(str) {
         if (!str) return '';
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     chatForm.addEventListener('submit', async (e) => {

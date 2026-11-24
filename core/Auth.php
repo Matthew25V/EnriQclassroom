@@ -23,6 +23,7 @@ class Auth
     {
         Session::start();
         Session::regenerate();
+        Session::set('_csrf_token', bin2hex(random_bytes(32)));
 
         Session::set(self::SESSION_USER_ID, (int)$user['user_id']);
         Session::set(self::SESSION_USER_ROLE, $user['role_name']);
@@ -111,20 +112,21 @@ class Auth
             $stmt->execute(['id' => $id]);
             $user = $stmt->fetch();
 
-            if ($user) {
-                if ($user['account_status'] !== 'active') {
-                    self::logout();
-                    return null;
-                }
-                Session::set(self::SESSION_USER_ROLE, $user['role_name']);
-                Session::set(self::SESSION_USER_DATA, $user);
-                return $user;
+            if (!$user || $user['account_status'] !== 'active') {
+                self::logout();
+                return null;
             }
-        } catch (\Exception $e) {
-            // Fallback to existing session
-        }
 
-        return self::user();
+            if (Session::get(self::SESSION_USER_ROLE) !== $user['role_name']) {
+                Session::regenerate();
+            }
+            Session::set(self::SESSION_USER_ROLE, $user['role_name']);
+            Session::set(self::SESSION_USER_DATA, $user);
+            return $user;
+        } catch (\Exception $e) {
+            // Fallback to existing session only on transient database failure
+            return self::user();
+        }
     }
 
     /**
@@ -161,21 +163,6 @@ class Auth
     public static function isAdmin(): bool
     {
         return self::hasRole('shs_admin');
-    }
-
-    /**
-     * Enforce role check or redirect/abort
-     */
-    public static function enforceRole(string|array $roles): void
-    {
-        if (!self::check()) {
-            Session::setFlash('error', 'Please sign in to access this page.');
-            Response::redirect('login.php');
-        }
-
-        if (!self::hasRole($roles)) {
-            Response::abort(403, 'Forbidden: You do not have permission to access this resource.');
-        }
     }
 }
 

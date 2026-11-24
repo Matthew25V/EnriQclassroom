@@ -173,5 +173,73 @@ class User
         $stmt->execute();
         return (int)$stmt->fetchColumn() > 0;
     }
+
+    public static function countActiveAdmins(): int
+    {
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare("
+            SELECT COUNT(*) FROM users u
+            JOIN roles r ON u.role_id = r.role_id
+            WHERE r.role_name = 'shs_admin' AND u.account_status = 'active'
+        ");
+        $stmt->execute();
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * Atomically provision the initial administrator inside a locked transaction
+     */
+    public static function createInitialAdmin(array $data): int
+    {
+        $pdo = Database::pdo();
+        $pdo->beginTransaction();
+
+        try {
+            $roleStmt = $pdo->prepare("SELECT role_id FROM roles WHERE role_name = 'shs_admin' LIMIT 1 FOR UPDATE");
+            $roleStmt->execute();
+            $roleId = (int)$roleStmt->fetchColumn();
+
+            if (!$roleId) {
+                throw new \RuntimeException('Administrator role is not configured.');
+            }
+
+            $countStmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE role_id = :role_id");
+            $countStmt->execute(['role_id' => $roleId]);
+            if ((int)$countStmt->fetchColumn() > 0) {
+                throw new \DomainException('Administrator provisioning is disabled because an administrator account already exists.');
+            }
+
+            $email = strtolower(trim($data['email']));
+            $dupStmt = $pdo->prepare("SELECT 1 FROM users WHERE email = :email LIMIT 1");
+            $dupStmt->execute(['email' => $email]);
+            if ($dupStmt->fetchColumn() !== false) {
+                throw new \InvalidArgumentException('Email is already taken.');
+            }
+
+            $stmt = $pdo->prepare("
+                INSERT INTO users (role_id, full_name, email, password_hash, grade_level, section, account_status, created_at, updated_at)
+                VALUES (:role_id, :full_name, :email, :password_hash, :grade_level, :section, 'active', NOW(), NOW())
+            ");
+            $stmt->execute([
+                'role_id'       => $roleId,
+                'full_name'     => trim($data['full_name']),
+                'email'         => $email,
+                'password_hash' => password_hash($data['password'], PASSWORD_BCRYPT),
+                'grade_level'   => trim($data['grade_level'] ?? 'Administration'),
+                'section'       => trim($data['section'] ?? 'IT Operations')
+            ]);
+
+            $newId = (int)$pdo->lastInsertId();
+            $pdo->commit();
+
+            AuditLog::record($newId, 'STAFF_PROVISIONED', 'USER', $newId, "Initial administrator provisioned: {$email}");
+            return $newId;
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
 }
 

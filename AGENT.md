@@ -26,7 +26,7 @@ This document defines the architecture, design system conventions, 3D WebGL simu
    - **Self-Locking Admin Setup**: `setup-admin.php` permanently returns `HTTP 403 Forbidden` once an administrator account exists (`User::hasAnyAdmin()`).
 2. **BuildHub 3D Simulator Parity & Checksum Guard**:
    - `BuildHub.html` (root) and `simulation/BuildHub.html` must remain **100% identical**.
-   - Both `tests/run_tests.php` and `tests/system_validator.php` verify the SHA-256 hash of `BuildHub.html` (`875F3BA93EBB6EA078A24900CB0FE9AC7AE05BCE5210DDD50D9B14D084DFD328`).
+   - Both `tests/run_tests.php` and `tests/system_validator.php` verify the SHA-256 hash of `BuildHub.html` (`81032AD80D071D1E932B3D6E141994A0AAE36542E771A4A97228A089C38E8A39`).
    - Whenever `BuildHub.html` is updated, copy it to `simulation/BuildHub.html` and update the expected SHA-256 hash in `tests/run_tests.php` and `tests/system_validator.php`.
 3. **Brand Palette & Design System v5.3**:
    - **Fire Orange (Primary Accent)**: `#f56642` (`--primary`), `#e04f2b` (`--primary-hover`), `#d94824` (`--primary-text`), `#ff7857` (`--primary-bright`)

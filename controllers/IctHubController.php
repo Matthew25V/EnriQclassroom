@@ -70,8 +70,8 @@ class IctHubController
         }
 
         $userId = Auth::id();
-        $action = trim((string)($_POST['action'] ?? ''));
-        $moduleKey = trim((string)($_POST['module_key'] ?? ''));
+        $action = is_string($_POST['action'] ?? null) ? trim($_POST['action']) : '';
+        $moduleKey = is_string($_POST['module_key'] ?? null) ? trim($_POST['module_key']) : '';
 
         if (!IctHubCurriculum::isValidModuleKey($moduleKey)) {
             if ($isAjax) {
@@ -105,7 +105,7 @@ class IctHubController
                     break;
 
                 case 'complete_lesson':
-                    $lessonKey = trim((string)($_POST['lesson_key'] ?? ''));
+                    $lessonKey = is_string($_POST['lesson_key'] ?? null) ? trim($_POST['lesson_key']) : '';
                     $res = IctHubService::completeLesson($userId, $moduleKey, $lessonKey);
                     if ($isAjax) {
                         Response::json([
@@ -157,11 +157,25 @@ class IctHubController
                     Response::redirect("ict-module.php?module={$moduleKey}");
                     break;
             }
-        } catch (Throwable $e) {
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            $isDevDebug = (env('APP_ENV', 'production') === 'development') && (env('APP_DEBUG', false) === true);
+            $safeMsg = ($e instanceof \InvalidArgumentException || $isDevDebug)
+                ? $e->getMessage()
+                : 'Unable to complete your request. Please try again.';
             if ($isAjax) {
-                Response::json(['success' => false, 'error' => $e->getMessage()], 422);
+                Response::json(['success' => false, 'error' => $safeMsg], 422);
             }
-            Session::setFlash('error', $e->getMessage());
+            Session::setFlash('error', $safeMsg);
+            Response::redirect("ict-module.php?module={$moduleKey}");
+        } catch (Throwable $e) {
+            error_log("[" . date('Y-m-d H:i:s') . "] IctHub Error: " . $e->getMessage() . PHP_EOL, 3, dirname(__DIR__) . '/storage/logs/security.log');
+            $safeMsg = (env('APP_ENV', 'production') === 'development' && env('APP_DEBUG', false) === true)
+                ? $e->getMessage()
+                : 'An unexpected error occurred. Please try again.';
+            if ($isAjax) {
+                Response::json(['success' => false, 'error' => $safeMsg], 500);
+            }
+            Session::setFlash('error', $safeMsg);
             Response::redirect("ict-module.php?module={$moduleKey}");
         }
     }

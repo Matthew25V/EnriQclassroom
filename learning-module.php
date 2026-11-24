@@ -24,7 +24,7 @@ use EnriKlassroom\Core\Response;
 use EnriKlassroom\Controllers\LearningController;
 
 $slug = $_GET['slug'] ?? $_GET['id'] ?? null;
-if (!$slug) {
+if (!$slug || !is_scalar($slug)) {
     Response::redirect('learning-hub.php');
 }
 

@@ -25,6 +25,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (partList && targetList) {
         let selectedPart = null;
         let matchedCount = 0;
+        let activeErrorTimer = null;
+        let activeErrorCard = null;
+
+        const clearErrorHighlight = () => {
+            if (activeErrorTimer) {
+                clearTimeout(activeErrorTimer);
+                activeErrorTimer = null;
+            }
+            if (activeErrorCard && !activeErrorCard.disabled) {
+                activeErrorCard.style.backgroundColor = '';
+                activeErrorCard.style.borderColor = '';
+            }
+            activeErrorCard = null;
+        };
 
         // Shuffle targets
         const shuffledTargets = [...matchData].sort(() => 0.5 - Math.random());
@@ -38,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.dataset.id = item.id;
 
             btn.addEventListener('click', () => {
+                clearErrorHighlight();
                 document.querySelectorAll('#partList .btn').forEach(b => b.classList.remove('btn-primary'));
                 btn.classList.add('btn-primary');
                 selectedPart = item.id;
@@ -58,6 +73,9 @@ document.addEventListener('DOMContentLoaded', () => {
             card.textContent = item.target;
 
             card.addEventListener('click', () => {
+                if (card.disabled) return;
+                clearErrorHighlight();
+
                 if (!selectedPart) {
                     matchFeedback.className = 'alert alert-warning mb-6';
                     matchFeedback.innerHTML = '<div class="alert-body">Please select a hardware component from the left list first.</div>';
@@ -93,11 +111,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Match failed
                     card.style.backgroundColor = 'var(--error-bg)';
                     card.style.borderColor = 'var(--error)';
+                    activeErrorCard = card;
                     matchFeedback.className = 'alert alert-error mb-6';
                     matchFeedback.innerHTML = '<div class="alert-body">Incorrect match. Review that component\'s function and try again.</div>';
-                    setTimeout(() => {
-                        card.style.backgroundColor = '';
-                        card.style.borderColor = '';
+                    activeErrorTimer = setTimeout(() => {
+                        if (!card.disabled) {
+                            card.style.backgroundColor = '';
+                            card.style.borderColor = '';
+                        }
+                        if (activeErrorCard === card) {
+                            activeErrorCard = null;
+                            activeErrorTimer = null;
+                        }
                     }, 1000);
                 }
             });
@@ -118,6 +143,8 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     let currentShortcutIdx = 0;
+    let shortcutLocked = false;
+    let shortcutAdvanceTimer = null;
     const shortcutPrompt = document.getElementById('shortcutPrompt');
     const shortcutStatus = document.getElementById('shortcutStatus');
     const nextShortcutBtn = document.getElementById('nextShortcut');
@@ -130,13 +157,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         window.addEventListener('keydown', (e) => {
-            if (!shortcutPrompt) return;
+            if (!shortcutPrompt || e.repeat || shortcutLocked) return;
             const current = shortcutChallenges[currentShortcutIdx];
 
             if (e.ctrlKey && e.key.toLowerCase() === current.key) {
                 e.preventDefault();
+                shortcutLocked = true;
                 shortcutStatus.innerHTML = `<span style="color: #34d399; font-weight: 700;">Correct (${current.display})</span>`;
-                setTimeout(() => {
+                shortcutAdvanceTimer = setTimeout(() => {
+                    shortcutAdvanceTimer = null;
+                    shortcutLocked = false;
                     currentShortcutIdx = (currentShortcutIdx + 1) % shortcutChallenges.length;
                     showShortcutPrompt();
                 }, 1000);
@@ -145,6 +175,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (nextShortcutBtn) {
             nextShortcutBtn.addEventListener('click', () => {
+                if (shortcutAdvanceTimer) {
+                    clearTimeout(shortcutAdvanceTimer);
+                    shortcutAdvanceTimer = null;
+                }
+                shortcutLocked = false;
                 currentShortcutIdx = (currentShortcutIdx + 1) % shortcutChallenges.length;
                 showShortcutPrompt();
             });

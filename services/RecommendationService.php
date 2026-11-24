@@ -85,8 +85,8 @@ class RecommendationService
 
         $recommendationText = implode(" ", $guidanceParts);
 
-        // Store recommendation in database
-        LearningRecommendation::create([
+        // Upsert pending recommendation in database to prevent duplicate remediation clutter
+        LearningRecommendation::upsertPending([
             'user_id'               => $userId,
             'category_id'           => $categoryId,
             'module_id'             => $moduleId,

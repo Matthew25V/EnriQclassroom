@@ -88,3 +88,16 @@ if (!function_exists('env')) {
         return $val;
     }
 }
+
+if (PHP_SAPI !== 'cli') {
+    $isDevDebug = (env('APP_ENV', 'production') === 'development') && (env('APP_DEBUG', false) === true);
+    if (!$isDevDebug) {
+        ini_set('display_errors', '0');
+        ini_set('display_startup_errors', '0');
+        ini_set('log_errors', '1');
+        $logDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'logs';
+        if (is_dir($logDir)) {
+            ini_set('error_log', $logDir . DIRECTORY_SEPARATOR . 'php-error.log');
+        }
+    }
+}

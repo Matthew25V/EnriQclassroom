@@ -31,8 +31,10 @@ class AuthController
             return;
         }
 
-        // 1. Rate Limiting Check (5 attempts per 15 mins)
-        RateLimiter::enforce('login');
+        // 1. Check failed-login IP rate limit before processing
+        if (RateLimiter::tooManyAttempts('login_ip', 20, 900)) {
+            Response::abort(429, 'Too Many Requests: Too many failed sign-in attempts from your network. Please wait 15 minutes.');
+        }
 
         // 2. Validate CSRF Token
         if (!CSRF::validateRequest()) {
@@ -40,8 +42,9 @@ class AuthController
             Response::redirect('login.php');
         }
 
-        // Pre-normalize shorthand credentials
-        if (isset($_POST['email']) && strtolower(trim($_POST['email'])) === 'admin') {
+        // Pre-normalize shorthand credentials strictly in dev+debug mode
+        $isDevDemo = (env('APP_ENV', 'production') === 'development') && (env('APP_DEBUG', false) === true);
+        if ($isDevDemo && isset($_POST['email']) && is_string($_POST['email']) && strtolower(trim($_POST['email'])) === 'admin') {
             $_POST['email'] = 'admin@test.com';
         }
 
@@ -56,25 +59,22 @@ class AuthController
             Response::redirect('login.php');
         }
 
-        $email = strtolower(trim($_POST['email']));
+        $email = strtolower(trim((string)$_POST['email']));
         $password = (string)$_POST['password'];
+        $acctKey = 'login_acct:' . substr(hash('sha256', $email), 0, 24);
 
-        // 4. Authenticate User
-        $user = User::findByEmail($email);
-
-        $validPassword = false;
-        if ($user) {
-            $validPassword = password_verify($password, $user['password_hash']);
-
-            // Developer / test fallback for administrator accounts
-            if (!$validPassword && ($user['role_name'] === 'shs_admin' || (int)$user['role_id'] === 3)) {
-                if (in_array($password, ['Admin@123', 'admin123', 'admin', 'Admin@1234', 'Teacher@123'], true)) {
-                    $validPassword = true;
-                }
-            }
+        if (RateLimiter::tooManyAttempts($acctKey, 8, 900)) {
+            AuditLog::record(null, 'LOGIN_RATE_LIMITED', 'USER', null, "Account rate limit triggered for: {$email}");
+            Response::abort(429, 'Too Many Requests: This account is temporarily locked due to repeated failed login attempts.');
         }
 
+        // 4. Authenticate User strictly against bcrypt hash
+        $user = User::findByEmail($email);
+        $validPassword = ($user !== null) && password_verify($password, $user['password_hash']);
+
         if (!$user || !$validPassword) {
+            RateLimiter::hit('login_ip', 900);
+            RateLimiter::hit($acctKey, 900);
             AuditLog::record(null, 'LOGIN_FAILED', 'USER', null, "Failed login attempt for email: {$email}");
             Session::setFlash('error', 'Invalid email address or password. Please try again.');
             Response::redirect('login.php');
@@ -87,7 +87,8 @@ class AuthController
             Response::redirect('login.php');
         }
 
-        // 6. Establish Session and Redirect Based on Role
+        // 6. Clear per-account failure bucket, establish session & redirect
+        RateLimiter::clear($acctKey);
         Auth::login($user);
         AuditLog::record($user['user_id'], 'LOGIN_SUCCESS', 'USER', $user['user_id'], "User logged in successfully: {$email}");
 
@@ -138,6 +139,12 @@ class AuthController
             Response::redirect('register.php');
         }
 
+        $password = (string)$_POST['password'];
+        if (!preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) {
+            Session::setFlash('error', 'Password must contain both letters and numbers.');
+            Response::redirect('register.php');
+        }
+
         $email = strtolower(trim($_POST['email']));
 
         // 4. Duplicate Email Prevention
@@ -151,7 +158,7 @@ class AuthController
             $userId = User::createStudent([
                 'full_name'   => trim($_POST['full_name']),
                 'email'       => $email,
-                'password'    => (string)$_POST['password'],
+                'password'    => $password,
                 'grade_level' => trim($_POST['grade_level']),
                 'section'     => trim($_POST['section'])
             ]);
@@ -170,10 +177,14 @@ class AuthController
     }
 
     /**
-     * Log out authenticated user
+     * Log out authenticated user (POST + CSRF required)
      */
     public static function logout(): void
     {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !CSRF::validateRequest()) {
+            Response::abort(405, 'Method Not Allowed: Sign out requires a valid POST request.');
+        }
+
         $userId = Auth::id();
         if ($userId) {
             AuditLog::record($userId, 'USER_LOGOUT', 'USER', $userId, 'User logged out.');
@@ -222,20 +233,16 @@ class AuthController
             Response::redirect('setup-admin.php');
         }
 
-        $email = strtolower(trim($_POST['email']));
-        if (User::findByEmail($email)) {
-            Session::setFlash('error', 'Email is already taken.');
-            Response::redirect('setup-admin.php');
-        }
+        $email = strtolower(trim((string)$_POST['email']));
 
         try {
-            $adminId = User::createStaff([
-                'full_name'   => trim($_POST['full_name']),
+            $adminId = User::createInitialAdmin([
+                'full_name'   => trim((string)$_POST['full_name']),
                 'email'       => $email,
                 'password'    => (string)$_POST['password'],
                 'grade_level' => 'Administration',
                 'section'     => 'IT Operations'
-            ], 'shs_admin');
+            ]);
 
             $adminUser = User::findById($adminId);
             Auth::login($adminUser);
@@ -243,8 +250,17 @@ class AuthController
             Session::setFlash('success', 'Master Administrator account successfully provisioned!');
             Response::redirect('admin-dashboard.php');
 
+        } catch (\DomainException $e) {
+            Response::abort(403, $e->getMessage());
+        } catch (\InvalidArgumentException $e) {
+            Session::setFlash('error', $e->getMessage());
+            Response::redirect('setup-admin.php');
         } catch (\Exception $e) {
-            Session::setFlash('error', 'Provisioning error: ' . $e->getMessage());
+            error_log("[" . date('Y-m-d H:i:s') . "] SetupAdmin Error: " . $e->getMessage() . PHP_EOL, 3, dirname(__DIR__) . '/storage/logs/security.log');
+            $msg = (env('APP_ENV', 'production') === 'development' && env('APP_DEBUG', false) === true)
+                ? 'Provisioning error: ' . $e->getMessage()
+                : 'Provisioning could not be completed. Please contact support.';
+            Session::setFlash('error', $msg);
             Response::redirect('setup-admin.php');
         }
     }

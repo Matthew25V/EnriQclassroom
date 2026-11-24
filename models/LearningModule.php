@@ -26,6 +26,22 @@ class LearningModule
         return $stmt->fetchAll();
     }
 
+    public static function recentPublished(int $limit = 4): array
+    {
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare("
+            SELECT m.module_id, m.category_id, m.title, m.slug, m.description, m.difficulty_level, m.estimated_duration, c.category_name
+            FROM learning_modules m
+            JOIN learning_categories c ON m.category_id = c.category_id
+            WHERE m.publication_status = 'published'
+            ORDER BY c.display_order ASC, m.module_id ASC
+            LIMIT :limit
+        ");
+        $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public static function allForManagement(): array
     {
         $pdo = Database::pdo();
@@ -62,8 +78,11 @@ class LearningModule
         }
 
         if ($search && trim($search) !== '') {
-            $sql .= " AND (m.title LIKE :search OR m.description LIKE :search OR m.content LIKE :search)";
-            $params['search'] = '%' . trim($search) . '%';
+            $term = '%' . addcslashes(trim($search), '%_\\') . '%';
+            $sql .= " AND (m.title LIKE :search1 ESCAPE '\\\\' OR m.description LIKE :search2 ESCAPE '\\\\' OR m.content LIKE :search3 ESCAPE '\\\\')";
+            $params['search1'] = $term;
+            $params['search2'] = $term;
+            $params['search3'] = $term;
         }
 
         $sql .= " ORDER BY c.display_order ASC, m.module_id ASC";

@@ -7,25 +7,37 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/environment.php';
 
-// Auto-detect base URL based on incoming server request or .env setting
+// Auto-detect base URL based on allowlisted incoming host or .env setting
 if (!function_exists('detectBaseUrl')) {
     function detectBaseUrl(): string
     {
-        // If in a live web request, dynamically detect directory so /enriklassroom and /EnriQlassroom both work seamlessly
-        if (isset($_SERVER['HTTP_HOST']) && isset($_SERVER['SCRIPT_NAME'])) {
-            $scheme = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
-            $host = $_SERVER['HTTP_HOST'];
-            $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME']));
-            $scriptDir = rtrim($scriptDir, '/');
-            return "{$scheme}://{$host}{$scriptDir}";
+        $configured = rtrim((string)env('APP_URL', 'http://localhost/enriklassroom'), '/');
+        $configuredHost = strtolower((string)(parse_url($configured, PHP_URL_HOST) ?: 'localhost'));
+        $allowedHosts = [$configuredHost];
+        if (env('APP_ENV', 'production') === 'development') {
+            $allowedHosts = array_unique(array_merge($allowedHosts, ['localhost', '127.0.0.1', '[::1]']));
         }
 
-        $configured = env('APP_URL');
-        if (!empty($configured)) {
-            return rtrim((string)$configured, '/');
+        // Dynamically detect directory only if HTTP_HOST matches strict format and allowlist
+        if (isset($_SERVER['HTTP_HOST'], $_SERVER['SCRIPT_NAME'])) {
+            $rawHost = trim((string)$_SERVER['HTTP_HOST']);
+            if (preg_match('/^(\[[0-9a-fA-F:]+\]|[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*)(:\d{1,5})?$/', $rawHost)) {
+                $hostOnly = str_starts_with($rawHost, '[')
+                    ? strtolower(substr($rawHost, 0, (int)strpos($rawHost, ']') + 1))
+                    : strtolower(explode(':', $rawHost)[0]);
+
+                if (in_array($hostOnly, $allowedHosts, true)) {
+                    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+                    $scheme = $isHttps ? 'https' : 'http';
+                    $scriptDir = str_replace('\\', '/', dirname((string)$_SERVER['SCRIPT_NAME']));
+                    $scriptDir = rtrim($scriptDir, '/');
+                    return "{$scheme}://{$rawHost}{$scriptDir}";
+                }
+            }
         }
 
-        return 'http://localhost/enriklassroom';
+        return $configured !== '' ? $configured : 'http://localhost/enriklassroom';
     }
 }
 

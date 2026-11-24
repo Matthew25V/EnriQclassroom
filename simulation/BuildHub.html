@@ -141,7 +141,7 @@
   }
   .station-tab.active .tab-num { background: var(--flame); }
 
-  .station-pill, .session-pill {
+  .session-pill {
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -969,7 +969,6 @@
           <span>Chassis &amp; Power</span>
         </button>
       </div>
-      <div class="station-pill" style="display:none;"><span class="live-dot"></span><strong id="stationIndicator">STATION 01 / MOTHERBOARD</strong></div>
       <div class="session-pill"><span class="live-dot"></span>SESSION: <strong id="sessionId">SHS-INIT</strong></div>
     </div>
 
@@ -1280,7 +1279,15 @@ SimpleTween.Easing = {
 
 const TweenEngine = {
   tweens: [],
-  add(t) { if (!this.tweens.includes(t)) this.tweens.push(t); },
+  add(t) {
+    for (let i = this.tweens.length - 1; i >= 0; i--) {
+      if (this.tweens[i].object === t.object) {
+        this.tweens[i].isPlaying = false;
+        this.tweens.splice(i, 1);
+      }
+    }
+    this.tweens.push(t);
+  },
   remove(t) { const i = this.tweens.indexOf(t); if (i !== -1) this.tweens.splice(i, 1); },
   update(deltaMs) {
     for (let i = this.tweens.length - 1; i >= 0; i--) {
@@ -1389,6 +1396,7 @@ function initStudioEnvironment(webglRenderer) {
   const tex = new THREE.CanvasTexture(c);
   tex.mapping = THREE.EquirectangularReflectionMapping;
   scene.environment = pmrem.fromEquirectangular(tex).texture;
+  tex.dispose();
   pmrem.dispose();
 }
 initStudioEnvironment(renderer);
@@ -2366,11 +2374,16 @@ class GhostManager {
   constructor() {
     this.ghostMesh = null;
     this.ghostBaseY = 0;
+    this.activePartId = null;
     this.targetRing = torus(root, "Target Holographic Ring", 0.68, 0.025, [0, 0.28, 0], materials.rgb, [Math.PI / 2, 0, 0]);
     this.targetRing.visible = false;
   }
   showFor(partId) {
+    if (this.activePartId === partId && (this.ghostMesh || (this.targetRing && this.targetRing.visible))) {
+      return;
+    }
     this.hide();
+    this.activePartId = partId;
     const def = componentDefs.find((d) => d.id === partId);
     if (!def) return;
 
@@ -2412,6 +2425,7 @@ class GhostManager {
     }
   }
   hide() {
+    this.activePartId = null;
     if (this.targetRing) this.targetRing.visible = false;
     if (this.ghostMesh) {
       root.remove(this.ghostMesh);
@@ -2903,6 +2917,16 @@ function updatePartVisibility() {
   }
 }
 
+let lastRenderedStepIdx = -1;
+let lastRenderedMode = "";
+
+function updateElapsedClock() {
+  const elapsedSec = Math.floor((Date.now() - state.startedAt) / 1000);
+  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+  const ss = String(elapsedSec % 60).padStart(2, "0");
+  $("elapsedTime").textContent = `${mm}:${ss}`;
+}
+
 function updateHUD() {
   const watts = calculateSystemWattage();
   $("powerValue").textContent = `${watts} W / 1000 W`;
@@ -2943,40 +2967,41 @@ function updateHUD() {
     btn.classList.toggle("active", Boolean(current && current.toolBtn === btnId));
   }
 
-  // Render 15-step progress segments
-  const segWrap = $("stepSegments");
-  segWrap.innerHTML = "";
-  for (let i = 0; i < stepPlan.length; i++) {
-    const seg = document.createElement("div");
-    seg.className = "step-seg" + (i < state.stepIndex ? " done" : i === state.stepIndex ? " current" : "");
-    seg.title = `Step ${i + 1}: ${stepPlan[i].title}`;
-    segWrap.appendChild(seg);
-  }
+  // Rebuild 15-step progress segments and checklist only when step or mode changes
+  if (lastRenderedStepIdx !== state.stepIndex || lastRenderedMode !== state.mode) {
+    lastRenderedStepIdx = state.stepIndex;
+    lastRenderedMode = state.mode;
 
-  // Render 15-step checklist items
-  const chkWrap = $("checklistItems");
-  chkWrap.innerHTML = "";
-  stepPlan.forEach((s, idx) => {
-    const row = document.createElement("div");
-    const isDone = idx < state.stepIndex;
-    const isCurr = idx === state.stepIndex;
-    row.className = "chk-row" + (isDone ? " done" : isCurr ? " current" : "");
-    row.innerHTML = `
-      <span class="chk-num">${isDone ? "✓" : isCurr ? "▶" : String(idx + 1).padStart(2, "0")}</span>
-      <span style="flex:1;">${s.title}</span>
-    `;
-    chkWrap.appendChild(row);
-  });
-  $("checklistSummaryCount").textContent = `${state.stepIndex} / ${stepPlan.length} Done`;
+    const segWrap = $("stepSegments");
+    segWrap.innerHTML = "";
+    for (let i = 0; i < stepPlan.length; i++) {
+      const seg = document.createElement("div");
+      seg.className = "step-seg" + (i < state.stepIndex ? " done" : i === state.stepIndex ? " current" : "");
+      seg.title = `Step ${i + 1}: ${stepPlan[i].title}`;
+      segWrap.appendChild(seg);
+    }
+
+    const chkWrap = $("checklistItems");
+    chkWrap.innerHTML = "";
+    stepPlan.forEach((s, idx) => {
+      const row = document.createElement("div");
+      const isDone = idx < state.stepIndex;
+      const isCurr = idx === state.stepIndex;
+      row.className = "chk-row" + (isDone ? " done" : isCurr ? " current" : "");
+      row.innerHTML = `
+        <span class="chk-num">${isDone ? "✓" : isCurr ? "▶" : String(idx + 1).padStart(2, "0")}</span>
+        <span style="flex:1;">${s.title}</span>
+      `;
+      chkWrap.appendChild(row);
+    });
+    $("checklistSummaryCount").textContent = `${state.stepIndex} / ${stepPlan.length} Done`;
+  }
 
   const accuracy = state.attempts ? Math.round((state.correctActions / state.attempts) * 100) : 100;
   $("accuracyScore").textContent = `${accuracy}%`;
   $("errorCount").textContent = String(state.dependencyErrors);
 
-  const elapsedSec = Math.floor((Date.now() - state.startedAt) / 1000);
-  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
-  const ss = String(elapsedSec % 60).padStart(2, "0");
-  $("elapsedTime").textContent = `${mm}:${ss}`;
+  updateElapsedClock();
 }
 
 function renderInventory() {
@@ -3140,7 +3165,6 @@ function updateProjectedLabels() {
 
 function setStation(stationIdx, resetCam = true) {
   state.station = stationIdx;
-  $("stationIndicator").textContent = stationIdx === 0 ? "STATION 01 / MOTHERBOARD BENCH" : "STATION 02 / CHASSIS INTEGRATION";
   $("stationTitle").textContent = stationIdx === 0 ? "Station 01 · Motherboard Bench" : "Station 02 · Chassis & Power Integration";
   $("stationDescription").textContent = stationIdx === 0
     ? "ESD anti-static micro-component & socket installation"
@@ -3264,7 +3288,7 @@ $("pasteButton").addEventListener("click", () => handleAttempt("paste"));
 $("cableButton").addEventListener("click", () => handleAttempt("cables"));
 $("latchButton").addEventListener("click", () => handleAttempt("latch"));
 
-// Keyboard Shortcuts (1-6 for Precision Tools, Space for Next Step)
+// Keyboard Shortcuts (1-6 for Precision Tools)
 window.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
   if (e.key === "1") $("cpuLeverButton").click();
@@ -3455,9 +3479,10 @@ window.addEventListener("resize", () => {
 // =============================================================================
 
 const clock = new THREE.Clock();
+let rafId = null;
 
 function animate() {
-  requestAnimationFrame(animate);
+  rafId = requestAnimationFrame(animate);
   const delta = clock.getDelta();
   const time = clock.getElapsedTime();
 
@@ -3491,8 +3516,40 @@ updateInspector("cpu");
 updatePartVisibility();
 renderInventory();
 updateHUD();
-setInterval(updateHUD, 1000);
+const hudIntervalId = setInterval(updateElapsedClock, 1000);
 animate();
+
+// Clean WebGL, Audio & Timer Teardown on Exit
+window.addEventListener("pagehide", () => {
+  if (rafId !== null) cancelAnimationFrame(rafId);
+  clearInterval(hudIntervalId);
+  clearTimeout(showToast._timer);
+  TweenEngine.tweens.length = 0;
+
+  if (audioCtx && typeof audioCtx.close === "function") {
+    audioCtx.close().catch(() => {});
+  }
+  controls.dispose();
+  if (composer && typeof composer.dispose === "function") {
+    composer.dispose();
+  }
+  if (scene.environment && typeof scene.environment.dispose === "function") {
+    scene.environment.dispose();
+  }
+  scene.traverse((obj) => {
+    if (obj.geometry && typeof obj.geometry.dispose === "function") {
+      obj.geometry.dispose();
+    }
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m.map && typeof m.map.dispose === "function") m.map.dispose();
+        if (typeof m.dispose === "function") m.dispose();
+      }
+    }
+  });
+  renderer.dispose();
+});
 </script>
 </body>
 </html>

@@ -204,7 +204,7 @@ require __DIR__ . '/views/layouts/header.php';
         </div>
         <div class="flex-wrap-gap">
             <span class="badge badge-primary"><?= count($data['modules']) ?> Modules</span>
-            <a class="btn btn-primary btn-sm" href="<?= Response::url('teacher-dashboard.php#moduleForm') ?>">+ New Module</a>
+            <a class="btn btn-primary btn-sm" href="<?= Response::url('teacher-dashboard.php?return_to=admin-dashboard.php#moduleForm') ?>">+ New Module</a>
         </div>
     </div>
 
@@ -251,7 +251,7 @@ require __DIR__ . '/views/layouts/header.php';
                                     <a class="btn btn-secondary btn-sm" href="<?= Response::url('learning-module.php?id=' . (int)$mod['module_id']) ?>">
                                         View
                                     </a>
-                                    <a class="btn btn-secondary btn-sm" href="<?= Response::url('teacher-dashboard.php?edit_module=' . (int)$mod['module_id'] . '#moduleForm') ?>">
+                                    <a class="btn btn-secondary btn-sm" href="<?= Response::url('teacher-dashboard.php?edit_module=' . (int)$mod['module_id'] . '&return_to=admin-dashboard.php#moduleForm') ?>">
                                         Edit
                                     </a>
                                     <form action="<?= Response::url('admin-dashboard.php') ?>" method="POST" class="inline-form">

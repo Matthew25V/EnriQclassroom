@@ -26,7 +26,7 @@ use EnriKlassroom\Controllers\AssessmentController;
 
 $attemptId = isset($_GET['attempt_id']) ? (int)$_GET['attempt_id'] : 0;
 if (!$attemptId) {
-    Response::redirect('student-dashboard.php');
+    Response::redirect('dashboard.php');
 }
 
 $data = AssessmentController::review($attemptId);
@@ -104,7 +104,7 @@ require __DIR__ . '/views/layouts/header.php';
             <a class="btn btn-secondary btn-sm" href="<?= Response::url('take-quiz.php?id=' . (int)$attempt['quiz_id']) ?>">
                 Retake Assessment
             </a>
-            <a class="btn btn-primary btn-sm" href="<?= Response::url('student-dashboard.php') ?>">
+            <a class="btn btn-primary btn-sm" href="<?= Response::url('dashboard.php') ?>">
                 Return to Dashboard
             </a>
         </div>
@@ -153,8 +153,8 @@ require __DIR__ . '/views/layouts/header.php';
     </div>
 
     <div class="text-center mt-6">
-        <a class="btn btn-primary btn-lg" href="<?= Response::url('student-dashboard.php') ?>">
-            &larr; Return to Student Learning Dashboard
+        <a class="btn btn-primary btn-lg" href="<?= Response::url('dashboard.php') ?>">
+            &larr; Return to Workspace Dashboard
         </a>
     </div>
 </section>

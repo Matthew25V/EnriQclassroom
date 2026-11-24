@@ -5,6 +5,11 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Forbidden: CLI execution only.');
+}
+
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 
@@ -261,6 +266,73 @@ try {
     }
     recordResult('security', 'CSRF Protection on POST Forms', $missingCsrf === 0, "All forms implement CSRF protection token");
 
+    // Hardcoded admin password bypass removed check
+    $authCtrlCode = file_get_contents(dirname(__DIR__) . '/controllers/AuthController.php');
+    $noAdminBackdoor = ($authCtrlCode !== false && !str_contains($authCtrlCode, "'Admin@1234'") && !str_contains($authCtrlCode, 'Developer / test fallback'));
+    recordResult('security', 'No Hardcoded Admin Password Backdoor', $noAdminBackdoor, 'Authentication strictly relies on password_verify()');
+
+    // Markdown XSS / URL sanitization regression test
+    $mdSample = "<script>alert(1)</script> [Bad](javascript:alert(1)) [Ext](//evil.example) [Doc](https://example.com/pc_build_guide.pdf)";
+    $mdRendered = \EnriKlassroom\Core\Response::markdown($mdSample);
+    $mdSafe = !str_contains($mdRendered, '<script>')
+        && !str_contains($mdRendered, 'href="javascript:')
+        && !str_contains($mdRendered, 'href="//evil.example')
+        && str_contains($mdRendered, 'href="https://example.com/pc_build_guide.pdf"')
+        && !str_contains($mdRendered, 'pc<em>build</em>guide');
+    recordResult('security', 'Markdown XSS & URL Sanitization Guard', $mdSafe, 'Scripts, javascript:/protocol-relative URLs blocked; underscore URLs preserved');
+
+    // Audit Governance, Password Policy & Recommendation CSRF Flash Regression Guards
+    $activeAdmins = User::countActiveAdmins();
+    $adminCtrlCode = file_get_contents(dirname(__DIR__) . '/controllers/AdminController.php');
+    $recCtrlCode = file_get_contents(dirname(__DIR__) . '/controllers/RecommendationController.php');
+    $auditGuardsOk = ($activeAdmins >= 1)
+        && $authCtrlCode !== false && str_contains($authCtrlCode, "preg_match('/[A-Za-z]/', \$password)") && str_contains($authCtrlCode, "preg_match('/[0-9]/', \$password)")
+        && $adminCtrlCode !== false && str_contains($adminCtrlCode, 'User::countActiveAdmins() <= 1')
+        && $recCtrlCode !== false && str_contains($recCtrlCode, "Session::setFlash('error'") && str_contains($recCtrlCode, "RoleMiddleware::handle('shs_student')");
+    recordResult('security', 'Governance, Password Policy & Rec CSRF Guards', $auditGuardsOk, "Active admins: {$activeAdmins}; server password policy, admin lockout & rec CSRF flash guards verified");
+
+    // Array-Input Type Safety & Deleted-User Session Invalidation Guards
+    $validatorWarnCount = 0;
+    set_error_handler(static function () use (&$validatorWarnCount): bool {
+        $validatorWarnCount++;
+        return true;
+    });
+    $arrValidation = \EnriKlassroom\Core\Validator::make(['f' => ['nested']])
+        ->required('f')
+        ->min('f', 3)
+        ->email('f')
+        ->integer('f')
+        ->in('f', ['a']);
+    $validatorBlockedArray = $arrValidation->fails() && ($validatorWarnCount === 0);
+    restore_error_handler();
+
+    $csrfArraySafe = false;
+    try {
+        $_POST['csrf_token'] = ['nested'];
+        $csrfArraySafe = (@\EnriKlassroom\Core\CSRF::validate(['nested']) === false)
+            && (@\EnriKlassroom\Core\CSRF::validateRequest() === false);
+    } catch (\Throwable $t) {
+        $csrfArraySafe = false;
+    } finally {
+        unset($_POST['csrf_token']);
+    }
+
+    $authCoreCode = file_get_contents(dirname(__DIR__) . '/core/Auth.php');
+    $sheetCtrlCode = file_get_contents(dirname(__DIR__) . '/controllers/LearningSheetController.php');
+    $deletedSessionGuard = ($authCoreCode !== false
+        && str_contains($authCoreCode, "if (!\$user || \$user['account_status'] !== 'active')")
+        && str_contains($authCoreCode, '_csrf_token'));
+    $sheetUploadCatGuard = ($sheetCtrlCode !== false
+        && str_contains($sheetCtrlCode, 'LearningCategory::findById($categoryId) === null')
+        && str_contains($sheetCtrlCode, 'cleanupOrphanUpload'));
+
+    recordResult(
+        'security',
+        'Array-Input Type Safety & Deleted-User Session Guard',
+        $validatorBlockedArray && $csrfArraySafe && $deletedSessionGuard && $sheetUploadCatGuard,
+        'Non-scalar CSRF/Validator rejected cleanly; deleted user logout & sheet upload category/cleanup guards verified'
+    );
+
 } catch (Exception $e) {
     recordResult('security', 'Security Audit Exception', false, $e->getMessage());
 }
@@ -339,6 +411,34 @@ recordResult('http_routes', 'Public Routes HTTP 200 & Content Match', $allPublic
 $setupAdminRes = curlRequest($appUrl . '/setup-admin.php');
 $setupAdminOk = ($setupAdminRes['code'] === 403);
 recordResult('http_routes', 'Master Admin Setup Self-Locking Guard', $setupAdminOk, "HTTP 403 Forbidden (Admin already provisioned)");
+
+// Check sensitive files & internal directories return HTTP 403 Forbidden
+$blockedPaths = ['/.env', '/.git/HEAD', '/AGENT.md', '/database/init.php', '/tests/run_tests.php'];
+$allBlocked = true;
+foreach ($blockedPaths as $bp) {
+    $bRes = curlRequest($appUrl . $bp);
+    if ($bRes['code'] !== 403) {
+        $allBlocked = false;
+        echo "    [EXPOSURE FAIL] {$bp} returned HTTP {$bRes['code']}\n";
+    }
+}
+recordResult('http_routes', 'Sensitive Files & Internal Directories Blocked (HTTP 403)', $allBlocked, '.env, .git/HEAD, AGENT.md, database/, tests/ return HTTP 403');
+
+// Check HTTP security headers on homepage
+$homeRes = curlRequest($appUrl . '/');
+$hdrs = $homeRes['headers'];
+$hasSecHeaders = stripos($hdrs, 'X-Content-Type-Options: nosniff') !== false
+    && stripos($hdrs, 'X-Frame-Options: SAMEORIGIN') !== false
+    && stripos($hdrs, 'Permissions-Policy:') !== false
+    && stripos($hdrs, 'Content-Security-Policy:') !== false
+    && stripos($hdrs, 'X-Powered-By:') === false;
+recordResult('http_routes', 'Apache HTTP Security Headers Active', $hasSecHeaders, 'nosniff, SAMEORIGIN, Permissions-Policy, CSP & X-Powered-By removal verified');
+
+// Check POST-only / CSRF guards on logout & AI assistant endpoints
+$getLogoutRes = curlRequest($appUrl . '/logout.php', 'GET');
+$unauthAiRes = curlRequest($appUrl . '/ai-assistant.php?action=query', 'POST', ['query' => 'What is RAM?']);
+$endpointCsrfOk = ($getLogoutRes['code'] === 405 && $unauthAiRes['code'] === 403);
+recordResult('http_routes', 'Logout Method (405) & Assistant CSRF (403) Guards', $endpointCsrfOk, "GET logout -> HTTP {$getLogoutRes['code']}, POST assistant w/o CSRF -> HTTP {$unauthAiRes['code']}");
 
 // B. Unauthenticated Protected Route Access Test
 $protectedRoutes = [
@@ -419,6 +519,28 @@ if ($tCsrfToken) {
     $quizMgmt = curlRequest($appUrl . '/quiz-management.php', 'GET', [], $teacherCookie);
     $quizMgmtOk = ($quizMgmt['code'] === 200);
     recordResult('http_auth', 'Teacher Quiz Management Access', $quizMgmtOk, "HTTP {$quizMgmt['code']}");
+
+    preg_match('/name=["\']csrf_token["\']\s+value=["\']([^"\']+)["\']/i', $quizMgmt['body'], $qCsrfMatches);
+    $qCsrfToken = $qCsrfMatches[1] ?? $tCsrfToken;
+    $badQuestionPost = curlRequest($appUrl . '/quiz-management.php', 'POST', [
+        'action'         => 'save_question',
+        'quiz_id'        => 1,
+        'question_type'  => 'multiple_choice',
+        'options'        => ['Choice Alpha', 'Choice Beta'],
+        'correct_answer' => 'Mismatched Key',
+        'question_text'  => 'E2E Mismatch Guard Probe',
+        'explanation'    => 'Should reject mismatched key',
+        'points'         => 1,
+        'csrf_token'     => $qCsrfToken,
+    ], $teacherCookie);
+    $badQuestionGet = curlRequest($appUrl . '/quiz-management.php?edit_quiz=1', 'GET', [], $teacherCookie);
+    $probeStmt = Database::pdo()->prepare("SELECT COUNT(*) FROM quiz_questions WHERE question_text = :qt");
+    $probeStmt->execute(['qt' => 'E2E Mismatch Guard Probe']);
+    $probeInserted = (int)$probeStmt->fetchColumn();
+    $mcGuardOk = ($badQuestionPost['code'] === 302)
+        && stripos($badQuestionGet['body'], 'correct answer key must match') !== false
+        && ($probeInserted === 0);
+    recordResult('http_auth', 'MC Question Answer-Option Alignment Guard', $mcGuardOk, "Rejected mismatched answer key (HTTP {$badQuestionPost['code']}, inserted={$probeInserted})");
 }
 if (file_exists($teacherCookie)) unlink($teacherCookie);
 

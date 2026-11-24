@@ -5,25 +5,32 @@ Options -Indexes
 # UTF-8 encoding
 AddDefaultCharset UTF-8
 
-# Protect sensitive files
-<FilesMatch "^(\.env|\.git|composer\.|package\.|\.sql|\.log)">
-    Order allow,deny
-    Deny from all
+# Protect sensitive files anywhere in path
+<FilesMatch "(^\.|^AGENT\.md$|^README\.md$|^composer\.(json|lock)$|^package(-lock)?\.json$|\.(sql|log|md|ini|bak|sh)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
 </FilesMatch>
 
-# Protect sensitive backend directories from direct HTTP access
+# Protect sensitive backend and internal directories from direct HTTP access
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    
-    # Block direct access to core internal directories
-    RewriteRule ^(config|core|middleware|models|controllers|services|storage|database)/ - [F,L]
+
+    RewriteRule (?:^|/)\.(?:git|env) - [F,L,NC]
+    RewriteRule ^(config|core|middleware|models|controllers|services|storage|database|tests|views|partials|docs)(/|$) - [F,L,NC]
 </IfModule>
 
-# Basic security headers if mod_headers is available
+# Security headers
 <IfModule mod_headers.c>
-    Header set X-Content-Type-Options "nosniff"
-    Header set X-Frame-Options "SAMEORIGIN"
-    Header set X-XSS-Protection "1; mode=block"
-    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
 </IfModule>
-

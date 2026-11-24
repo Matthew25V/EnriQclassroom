@@ -27,8 +27,8 @@ class LearningSheetController
      */
     public static function index(): array
     {
-        $categoryId = isset($_GET['category']) ? (int)$_GET['category'] : null;
-        $search = isset($_GET['search']) ? trim((string)$_GET['search']) : null;
+        $categoryId = isset($_GET['category']) && is_scalar($_GET['category']) ? (int)$_GET['category'] : null;
+        $search = isset($_GET['search']) && is_string($_GET['search']) ? trim($_GET['search']) : null;
 
         $categories = LearningCategory::all();
         $sheets = LearningSheet::allPublished($categoryId, $search);
@@ -60,6 +60,7 @@ class LearningSheetController
         $validator = Validator::make($_POST)
             ->required('title')
             ->required('category_id')
+            ->integer('category_id', 'Category')
             ->required('description');
 
         if ($validator->fails() || !isset($_FILES['sheet_file'])) {
@@ -67,13 +68,21 @@ class LearningSheetController
             Response::redirect('learning-sheets.php');
         }
 
+        $categoryId = (int)$_POST['category_id'];
+        if (LearningCategory::findById($categoryId) === null) {
+            Session::setFlash('error', 'Selected curriculum category does not exist.');
+            Response::redirect('learning-sheets.php');
+        }
+
+        $uploadedFileName = null;
         try {
             // Upload through secure service
             $uploadData = FileUploadService::uploadSheet($_FILES['sheet_file']);
+            $uploadedFileName = $uploadData['file_path'];
 
             $sheetId = LearningSheet::create([
                 'uploaded_by_user_id' => Auth::id(),
-                'category_id'         => (int)$_POST['category_id'],
+                'category_id'         => $categoryId,
                 'title'               => trim($_POST['title']),
                 'description'         => trim($_POST['description']),
                 'file_path'           => $uploadData['file_path'],
@@ -88,9 +97,32 @@ class LearningSheetController
             Session::setFlash('success', 'Digital Learning Sheet successfully uploaded and published!');
             Response::redirect('learning-sheets.php');
 
-        } catch (Exception $e) {
+        } catch (\RuntimeException $e) {
+            self::cleanupOrphanUpload($uploadedFileName);
             Session::setFlash('error', 'Upload failed: ' . $e->getMessage());
             Response::redirect('learning-sheets.php');
+        } catch (\Throwable $e) {
+            self::cleanupOrphanUpload($uploadedFileName);
+            error_log("[" . date('Y-m-d H:i:s') . "] Sheet Upload Error: " . $e->getMessage() . PHP_EOL, 3, dirname(__DIR__) . '/storage/logs/security.log');
+            $msg = (env('APP_ENV', 'production') === 'development' && env('APP_DEBUG', false) === true)
+                ? 'Upload failed: ' . $e->getMessage()
+                : 'Upload could not be completed. Please try again.';
+            Session::setFlash('error', $msg);
+            Response::redirect('learning-sheets.php');
+        }
+    }
+
+    private static function cleanupOrphanUpload(?string $fileName): void
+    {
+        if ($fileName === null || $fileName === '') {
+            return;
+        }
+        $config = require dirname(__DIR__) . '/config/app.php';
+        $storageDir = realpath($config['uploads']['storage_path']);
+        $safeName = basename($fileName);
+        $fullPath = ($storageDir !== false) ? realpath($storageDir . DIRECTORY_SEPARATOR . $safeName) : false;
+        if ($storageDir !== false && $fullPath !== false && str_starts_with($fullPath, $storageDir . DIRECTORY_SEPARATOR) && is_file($fullPath)) {
+            @unlink($fullPath);
         }
     }
 
@@ -108,18 +140,32 @@ class LearningSheetController
         }
 
         $config = require dirname(__DIR__) . '/config/app.php';
-        $fullPath = $config['uploads']['storage_path'] . $sheet['file_path'];
+        $storageDir = realpath($config['uploads']['storage_path']);
+        $safeFileName = basename((string)$sheet['file_path']);
+        $fullPath = ($storageDir !== false) ? realpath($storageDir . DIRECTORY_SEPARATOR . $safeFileName) : false;
 
-        if (!file_exists($fullPath) || !is_readable($fullPath)) {
+        if (
+            $storageDir === false
+            || $fullPath === false
+            || !str_starts_with($fullPath, $storageDir . DIRECTORY_SEPARATOR)
+            || !is_file($fullPath)
+            || !is_readable($fullPath)
+        ) {
             Response::abort(404, 'The underlying storage file could not be located on the server.');
         }
 
         AuditLog::record(Auth::id(), 'SHEET_DOWNLOADED', 'SHEET', $sheetId, "Downloaded sheet: {$sheet['title']}");
 
+        $downloadName = str_replace(["\r", "\n", '"', '\\'], '', (string)$sheet['original_filename']);
+        if ($downloadName === '') {
+            $downloadName = $safeFileName;
+        }
+
         // Send headers for protected download
+        header('X-Content-Type-Options: nosniff');
         header('Content-Description: File Transfer');
         header('Content-Type: ' . $sheet['mime_type']);
-        header('Content-Disposition: attachment; filename="' . str_replace('"', '', $sheet['original_filename']) . '"');
+        header('Content-Disposition: attachment; filename="' . $downloadName . '"');
         header('Expires: 0');
         header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
         header('Pragma: public');
@@ -142,6 +188,7 @@ class LearningSheetController
         RoleMiddleware::handle(['ict_teacher', 'shs_admin']);
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !CSRF::validateRequest()) {
+            Session::setFlash('error', 'Security token expired or invalid.');
             Response::redirect('learning-sheets.php');
         }
 

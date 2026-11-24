@@ -31,7 +31,7 @@ class Database
         $password = env('DB_PASSWORD', '');
         $charset = env('DB_CHARSET', 'utf8mb4');
         $appEnv = env('APP_ENV', 'development');
-        $debug = env('APP_DEBUG', true);
+        $debug = env('APP_DEBUG', false);
 
         $dsn = "mysql:host={$host};port={$port};dbname={$dbName};charset={$charset}";
 
@@ -47,7 +47,7 @@ class Database
             $this->connection = new PDO($dsn, $username, $password, $options);
         } catch (PDOException $e) {
             $errorMsg = "Database Connection Failed: ";
-            if ($debug || $appEnv === 'development') {
+            if ($debug === true && $appEnv === 'development') {
                 $errorMsg .= $e->getMessage();
             } else {
                 $errorMsg .= "Please contact the system administrator or verify MySQL service is running.";

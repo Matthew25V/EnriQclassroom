@@ -30,8 +30,11 @@ class LearningSheet
         }
 
         if ($search && trim($search) !== '') {
-            $sql .= " AND (s.title LIKE :search OR s.description LIKE :search OR s.original_filename LIKE :search)";
-            $params['search'] = '%' . trim($search) . '%';
+            $term = '%' . addcslashes(trim($search), '%_\\') . '%';
+            $sql .= " AND (s.title LIKE :search1 ESCAPE '\\\\' OR s.description LIKE :search2 ESCAPE '\\\\' OR s.original_filename LIKE :search3 ESCAPE '\\\\')";
+            $params['search1'] = $term;
+            $params['search2'] = $term;
+            $params['search3'] = $term;
         }
 
         $sql .= " ORDER BY s.uploaded_at DESC";
@@ -97,10 +100,12 @@ class LearningSheet
         $pdo = Database::pdo();
         $sheet = self::findById($id);
         if ($sheet) {
-            // Remove physical file
+            // Remove physical file safely within storage directory
             $config = require dirname(__DIR__) . '/config/app.php';
-            $filePath = $config['uploads']['storage_path'] . $sheet['file_path'];
-            if (file_exists($filePath) && is_file($filePath)) {
+            $storageDir = realpath($config['uploads']['storage_path']);
+            $safeName = basename((string)$sheet['file_path']);
+            $filePath = ($storageDir !== false) ? realpath($storageDir . DIRECTORY_SEPARATOR . $safeName) : false;
+            if ($storageDir !== false && $filePath !== false && str_starts_with($filePath, $storageDir . DIRECTORY_SEPARATOR) && is_file($filePath)) {
                 @unlink($filePath);
             }
         }

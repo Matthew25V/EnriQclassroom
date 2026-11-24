@@ -65,6 +65,7 @@ $user = Auth::user();
 $data = DashboardService::getTeacherData(Auth::id());
 $categories = LearningCategory::all();
 $editingModule = isset($_GET['edit_module']) ? LearningModule::findById((int)$_GET['edit_module']) : null;
+$returnTo = (isset($_GET['return_to']) && $_GET['return_to'] === 'admin-dashboard.php' && Auth::isAdmin()) ? 'admin-dashboard.php' : 'teacher-dashboard.php';
 
 $pageTitle = 'Teacher Educational Dashboard';
 $activePage = 'dashboard';
@@ -318,7 +319,7 @@ require __DIR__ . '/views/layouts/header.php';
         </div>
         <div class="flex-wrap-gap">
             <?php if ($editingModule): ?>
-                <a class="btn btn-secondary btn-sm" href="<?= Response::url('teacher-dashboard.php#moduleForm') ?>">Cancel Edit / + Create New</a>
+                <a class="btn btn-secondary btn-sm" href="<?= Response::url($returnTo === 'admin-dashboard.php' ? 'teacher-dashboard.php?return_to=admin-dashboard.php#moduleForm' : 'teacher-dashboard.php#moduleForm') ?>">Cancel Edit / + Create New</a>
             <?php endif; ?>
             <span class="badge badge-gray">Markdown Supported</span>
         </div>
@@ -327,6 +328,7 @@ require __DIR__ . '/views/layouts/header.php';
     <form action="<?= Response::url('teacher-dashboard.php') ?>" method="POST">
         <?= CSRF::field() ?>
         <input type="hidden" name="action" value="save_module">
+        <input type="hidden" name="redirect_to" value="<?= Response::e($returnTo) ?>">
         <?php if ($editingModule): ?>
             <input type="hidden" name="module_id" value="<?= (int)$editingModule['module_id'] ?>">
             <input type="hidden" name="slug" value="<?= Response::e($editingModule['slug']) ?>">
@@ -398,7 +400,7 @@ require __DIR__ . '/views/layouts/header.php';
                 <span><?= $editingModule ? 'Save Module Changes' : 'Publish Module to Curriculum' ?></span>
             </button>
             <?php if ($editingModule): ?>
-                <a class="btn btn-secondary" href="<?= Response::url('teacher-dashboard.php#moduleManager') ?>">Cancel</a>
+                <a class="btn btn-secondary" href="<?= Response::url($returnTo === 'admin-dashboard.php' ? 'admin-dashboard.php#adminModuleManager' : 'teacher-dashboard.php#moduleManager') ?>">Cancel</a>
             <?php endif; ?>
         </div>
     </form>

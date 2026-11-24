@@ -6,6 +6,11 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Forbidden: CLI execution only.');
+}
+
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 
@@ -220,7 +225,7 @@ echo "\n[TEST 7] Checking Strict Immutability of BuildHub.html..." . PHP_EOL;
 $hubPath = __DIR__ . '/../BuildHub.html';
 assert(file_exists($hubPath), "BuildHub.html does not exist!");
 $actualHash = strtoupper(hash_file('sha256', $hubPath));
-$expectedHash = '875F3BA93EBB6EA078A24900CB0FE9AC7AE05BCE5210DDD50D9B14D084DFD328';
+$expectedHash = '81032AD80D071D1E932B3D6E141994A0AAE36542E771A4A97228A089C38E8A39';
 assert($actualHash === $expectedHash, "BuildHub.html hash mismatch! Expected: {$expectedHash}, Got: {$actualHash}");
 echo "  ✓ BuildHub.html verified INTACT (SHA256: {$actualHash})" . PHP_EOL;
 

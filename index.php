@@ -14,13 +14,9 @@ require_once __DIR__ . '/core/CSRF.php';
 require_once __DIR__ . '/core/Validator.php';
 require_once __DIR__ . '/core/Response.php';
 require_once __DIR__ . '/models/LearningCategory.php';
-require_once __DIR__ . '/models/LearningModule.php';
-require_once __DIR__ . '/models/Quiz.php';
 
 use EnriKlassroom\Core\Response;
-use EnriKlassroom\Core\Auth;
 use EnriKlassroom\Models\LearningCategory;
-use EnriKlassroom\Models\LearningModule;
 
 $pageTitle = 'Home';
 $activePage = 'home';

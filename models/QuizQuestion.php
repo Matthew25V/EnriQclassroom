@@ -83,7 +83,7 @@ class QuizQuestion
                 explanation = :explanation,
                 points = :points,
                 display_order = :order
-            WHERE question_id = :id
+            WHERE question_id = :id AND quiz_id = :quiz_id
         ");
 
         $optionsJson = !empty($data['options']) ? json_encode($data['options'], JSON_UNESCAPED_UNICODE) : null;
@@ -96,13 +96,18 @@ class QuizQuestion
             'explanation' => trim($data['explanation']),
             'points'      => (int)($data['points'] ?? 1),
             'order'       => (int)($data['display_order'] ?? 0),
-            'id'          => $id
+            'id'          => $id,
+            'quiz_id'     => (int)$data['quiz_id']
         ]);
     }
 
-    public static function delete(int $id): bool
+    public static function delete(int $id, ?int $quizId = null): bool
     {
         $pdo = Database::pdo();
+        if ($quizId !== null) {
+            $stmt = $pdo->prepare("DELETE FROM quiz_questions WHERE question_id = :id AND quiz_id = :quiz_id");
+            return $stmt->execute(['id' => $id, 'quiz_id' => $quizId]);
+        }
         $stmt = $pdo->prepare("DELETE FROM quiz_questions WHERE question_id = :id");
         return $stmt->execute(['id' => $id]);
     }

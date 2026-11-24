@@ -71,6 +71,7 @@ require __DIR__ . '/views/layouts/header.php';
     <form action="<?= Response::url('process-quiz.php') ?>" method="POST" id="quizRunnerForm">
         <?= CSRF::field() ?>
         <input type="hidden" name="quiz_id" value="<?= (int)$quiz['quiz_id'] ?>">
+        <input type="hidden" name="submission_nonce" value="<?= Response::e($data['submission_nonce']) ?>">
 
         <?php foreach ($quiz['questions'] as $idx => $q): ?>
             <fieldset class="quiz-card" id="q_card_<?= (int)$q['question_id'] ?>" style="border-style: solid;">
@@ -147,6 +148,12 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     form.addEventListener('change', updateProgress);
     form.addEventListener('input', updateProgress);
+    form.addEventListener('submit', () => {
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+        }
+    });
     updateProgress();
 });
 </script>

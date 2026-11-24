@@ -24,18 +24,5 @@ class HardwareComponent
 
         return $components;
     }
-
-    public static function findById(int $id): ?array
-    {
-        $pdo = Database::pdo();
-        $stmt = $pdo->prepare("SELECT * FROM hardware_components WHERE component_id = :id");
-        $stmt->execute(['id' => $id]);
-        $comp = $stmt->fetch();
-        if ($comp) {
-            $comp['specs'] = !empty($comp['specs_json']) ? json_decode($comp['specs_json'], true) : [];
-            return $comp;
-        }
-        return null;
-    }
 }
 

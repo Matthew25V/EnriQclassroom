@@ -24,6 +24,105 @@ class RateLimiter
     }
 
     /**
+     * Periodically prune expired rate limit windows
+     */
+    private static function cleanupExpired(PDO $pdo, int $now): void
+    {
+        if (random_int(1, 50) === 1) {
+            $cutoff = $now - 86400; // Older than 24 hours
+            $cleanupStmt = $pdo->prepare("DELETE FROM rate_limits WHERE window_start < :cutoff");
+            $cleanupStmt->execute(['cutoff' => $cutoff]);
+        }
+    }
+
+    /**
+     * Check if client has already reached the rate limit without incrementing
+     */
+    public static function tooManyAttempts(string $endpoint, int $maxAttempts, int $windowSeconds): bool
+    {
+        $ip = self::getClientIp();
+        $now = time();
+        $windowStart = $now - ($now % $windowSeconds);
+
+        try {
+            $pdo = Database::pdo();
+            $stmt = $pdo->prepare("
+                SELECT request_count FROM rate_limits
+                WHERE ip_address = :ip AND endpoint = :endpoint AND window_start = :window_start
+            ");
+            $stmt->execute([
+                'ip'           => $ip,
+                'endpoint'     => $endpoint,
+                'window_start' => $windowStart
+            ]);
+            $count = $stmt->fetchColumn();
+            return $count !== false && (int)$count >= $maxAttempts;
+        } catch (Exception $e) {
+            error_log("[" . date('Y-m-d H:i:s') . "] RateLimiter DB Error: " . $e->getMessage() . PHP_EOL, 3, dirname(__DIR__) . '/storage/logs/security.log');
+            return false;
+        }
+    }
+
+    /**
+     * Record a rate-limited event (e.g. failed authentication) and return the new count
+     */
+    public static function hit(string $endpoint, int $windowSeconds): int
+    {
+        $ip = self::getClientIp();
+        $now = time();
+        $windowStart = $now - ($now % $windowSeconds);
+
+        try {
+            $pdo = Database::pdo();
+            self::cleanupExpired($pdo, $now);
+
+            $stmt = $pdo->prepare("
+                INSERT INTO rate_limits (ip_address, endpoint, request_count, window_start, created_at)
+                VALUES (:ip, :endpoint, 1, :window_start, NOW())
+                ON DUPLICATE KEY UPDATE request_count = request_count + 1
+            ");
+            $stmt->execute([
+                'ip'           => $ip,
+                'endpoint'     => $endpoint,
+                'window_start' => $windowStart
+            ]);
+
+            $queryStmt = $pdo->prepare("
+                SELECT request_count FROM rate_limits
+                WHERE ip_address = :ip AND endpoint = :endpoint AND window_start = :window_start
+            ");
+            $queryStmt->execute([
+                'ip'           => $ip,
+                'endpoint'     => $endpoint,
+                'window_start' => $windowStart
+            ]);
+            $count = $queryStmt->fetchColumn();
+            return $count !== false ? (int)$count : 1;
+        } catch (Exception $e) {
+            error_log("[" . date('Y-m-d H:i:s') . "] RateLimiter DB Error: " . $e->getMessage() . PHP_EOL, 3, dirname(__DIR__) . '/storage/logs/security.log');
+            return 1;
+        }
+    }
+
+    /**
+     * Clear rate-limit counters for this client IP on the given endpoint
+     */
+    public static function clear(string $endpoint): void
+    {
+        $ip = self::getClientIp();
+        try {
+            $pdo = Database::pdo();
+            $stmt = $pdo->prepare("DELETE FROM rate_limits WHERE ip_address = :ip AND endpoint = :endpoint");
+            $stmt->execute([
+                'ip'       => $ip,
+                'endpoint' => $endpoint
+            ]);
+        } catch (Exception $e) {
+            error_log("[" . date('Y-m-d H:i:s') . "] RateLimiter DB Error: " . $e->getMessage() . PHP_EOL, 3, dirname(__DIR__) . '/storage/logs/security.log');
+        }
+    }
+
+    /**
      * Check if client exceeds rate limit for a specific endpoint
      *
      * @param string $endpoint Identifier for the action (e.g. 'login', 'contact')
@@ -45,13 +144,7 @@ class RateLimiter
 
         try {
             $pdo = Database::pdo();
-
-            // Periodic cleanup of expired rate limits (1 in 50 requests chance)
-            if (random_int(1, 50) === 1) {
-                $cutoff = $now - 86400; // Older than 24 hours
-                $cleanupStmt = $pdo->prepare("DELETE FROM rate_limits WHERE window_start < :cutoff");
-                $cleanupStmt->execute(['cutoff' => $cutoff]);
-            }
+            self::cleanupExpired($pdo, $now);
 
             // Atomic upsert with PDO
             $stmt = $pdo->prepare("

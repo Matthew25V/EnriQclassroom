@@ -52,30 +52,48 @@ class QuizController
         RoleMiddleware::handle(['ict_teacher', 'shs_admin']);
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !CSRF::validateRequest()) {
+            Session::setFlash('error', 'Security token expired or invalid.');
             Response::redirect('quiz-management.php');
         }
 
         $validator = Validator::make($_POST)
             ->required('title')
             ->required('category_id')
-            ->required('description');
+            ->integer('category_id', 'Category')
+            ->required('description')
+            ->integer('passing_score', 'Passing Score')
+            ->integer('time_limit', 'Time Limit');
 
         if ($validator->fails()) {
-            Session::setFlash('error', 'Quiz title, category, and description are required.');
+            $firstErr = reset($validator->errors())[0] ?? 'Quiz title, category, and description are required.';
+            Session::setFlash('error', $firstErr);
+            Response::redirect('quiz-management.php');
+        }
+
+        $categoryId = (int)$_POST['category_id'];
+        if (LearningCategory::findById($categoryId) === null) {
+            Session::setFlash('error', 'Selected curriculum category does not exist.');
             Response::redirect('quiz-management.php');
         }
 
         $quizId = !empty($_POST['quiz_id']) ? (int)$_POST['quiz_id'] : null;
+        $allowedStatuses = ['published', 'draft', 'archived'];
+        $pubStatus = (isset($_POST['publication_status']) && in_array($_POST['publication_status'], $allowedStatuses, true))
+            ? $_POST['publication_status']
+            : 'draft';
+
+        $passingScore = max(10, min(100, (int)($_POST['passing_score'] ?? 70)));
+        $timeLimit = max(1, min(180, (int)($_POST['time_limit'] ?? 15)));
 
         $data = [
             'created_by_user_id' => Auth::id(),
-            'category_id'        => (int)$_POST['category_id'],
+            'category_id'        => $categoryId,
             'module_id'          => !empty($_POST['module_id']) ? (int)$_POST['module_id'] : null,
-            'title'              => trim($_POST['title']),
-            'description'        => trim($_POST['description']),
-            'passing_score'      => (int)($_POST['passing_score'] ?? 70),
-            'time_limit'         => (int)($_POST['time_limit'] ?? 15),
-            'publication_status' => $_POST['publication_status'] ?? 'published'
+            'title'              => trim((string)$_POST['title']),
+            'description'        => trim((string)$_POST['description']),
+            'passing_score'      => $passingScore,
+            'time_limit'         => $timeLimit,
+            'publication_status' => $pubStatus
         ];
 
         if ($quizId) {
@@ -99,25 +117,32 @@ class QuizController
         RoleMiddleware::handle(['ict_teacher', 'shs_admin']);
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !CSRF::validateRequest()) {
+            Session::setFlash('error', 'Security token expired or invalid.');
             Response::redirect('quiz-management.php');
         }
 
         $quizId = (int)($_POST['quiz_id'] ?? 0);
-        if (!$quizId) {
+        if (!$quizId || Quiz::findById($quizId) === null) {
+            Session::setFlash('error', 'Target assessment could not be found.');
             Response::redirect('quiz-management.php');
         }
 
         $validator = Validator::make($_POST)
             ->required('question_text')
             ->required('correct_answer')
-            ->required('explanation');
+            ->required('explanation')
+            ->integer('points', 'Points');
 
         if ($validator->fails()) {
             Session::setFlash('error', 'Question text, correct answer, and explanation are required.');
             Response::redirect("quiz-management.php?edit_quiz={$quizId}");
         }
 
-        $type = $_POST['question_type'] ?? 'multiple_choice';
+        $allowedTypes = ['multiple_choice', 'identification'];
+        $type = in_array($_POST['question_type'] ?? '', $allowedTypes, true)
+            ? $_POST['question_type']
+            : 'multiple_choice';
+        $correctAnswer = trim((string)$_POST['correct_answer']);
         $options = [];
 
         if ($type === 'multiple_choice') {
@@ -130,8 +155,21 @@ class QuizController
                     }
                 }
             }
-            if (count($options) < 2) {
+            $uniqueLower = array_unique(array_map(static fn(string $v): string => mb_strtolower($v), $options));
+            if (count($uniqueLower) < 2) {
                 Session::setFlash('error', 'Multiple choice questions require at least 2 distinct answer choices.');
+                Response::redirect("quiz-management.php?edit_quiz={$quizId}");
+            }
+
+            $matchesOption = false;
+            foreach ($options as $opt) {
+                if (strcasecmp($opt, $correctAnswer) === 0) {
+                    $matchesOption = true;
+                    break;
+                }
+            }
+            if (!$matchesOption) {
+                Session::setFlash('error', 'For multiple choice questions, the correct answer key must match one of the provided options.');
                 Response::redirect("quiz-management.php?edit_quiz={$quizId}");
             }
         }
@@ -140,12 +178,12 @@ class QuizController
 
         $data = [
             'quiz_id'        => $quizId,
-            'question_text'  => trim($_POST['question_text']),
+            'question_text'  => trim((string)$_POST['question_text']),
             'question_type'  => $type,
             'options'        => $options,
-            'correct_answer' => trim($_POST['correct_answer']),
-            'explanation'    => trim($_POST['explanation']),
-            'points'         => (int)($_POST['points'] ?? 1),
+            'correct_answer' => $correctAnswer,
+            'explanation'    => trim((string)$_POST['explanation']),
+            'points'         => max(1, min(100, (int)($_POST['points'] ?? 1))),
             'display_order'  => (int)($_POST['display_order'] ?? 0)
         ];
 
@@ -168,10 +206,12 @@ class QuizController
         RoleMiddleware::handle(['ict_teacher', 'shs_admin']);
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !CSRF::validateRequest()) {
+            Session::setFlash('error', 'Security token expired or invalid.');
             Response::redirect("quiz-management.php?edit_quiz={$quizId}");
         }
 
-        QuizQuestion::delete($questionId);
+        QuizQuestion::delete($questionId, $quizId);
+        AuditLog::record(Auth::id(), 'QUESTION_DELETED', 'QUIZ_QUESTION', $questionId, "Deleted question ID {$questionId} from quiz ID {$quizId}");
         Session::setFlash('success', 'Question removed.');
         Response::redirect("quiz-management.php?edit_quiz={$quizId}");
     }
@@ -184,6 +224,7 @@ class QuizController
         RoleMiddleware::handle(['ict_teacher', 'shs_admin']);
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !CSRF::validateRequest()) {
+            Session::setFlash('error', 'Security token expired or invalid.');
             Response::redirect('quiz-management.php');
         }
 

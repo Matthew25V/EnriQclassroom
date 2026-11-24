@@ -27,7 +27,7 @@ $currentUser = Auth::user();
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0202a8">
-    <meta name="csrf-token" content="<?= CSRF::token() ?>">
+    <meta name="csrf-token" content="<?= Response::e(CSRF::token()) ?>">
     <title><?= Response::e($pageTitle) ?></title>
 
     <!-- Typography Pairing: Plus Jakarta Sans + Inter + JetBrains Mono -->

@@ -17,7 +17,7 @@ use EnriKlassroom\Core\Response;
 use EnriKlassroom\Controllers\IctHubController;
 use EnriKlassroom\Services\IctHubCurriculum;
 
-$moduleKey = trim((string)($_GET['module'] ?? 'word-processing'));
+$moduleKey = is_string($_GET['module'] ?? null) ? trim($_GET['module']) : 'word-processing';
 $workspace = IctHubController::moduleView($moduleKey);
 
 $mod = $workspace['module'];
@@ -28,7 +28,7 @@ $latestAssess = $workspace['latest_assessment'];
 $assessHistory = $workspace['assessment_history'];
 
 $validTabs = ['diagnostic', 'lessons', 'activity', 'assessment'];
-$requestedTab = trim((string)($_GET['tab'] ?? ''));
+$requestedTab = is_string($_GET['tab'] ?? null) ? trim($_GET['tab']) : '';
 
 if (in_array($requestedTab, $validTabs, true)) {
     $activeTab = $requestedTab;
@@ -43,7 +43,7 @@ if (in_array($requestedTab, $validTabs, true)) {
 }
 
 $lessonKeys = IctHubCurriculum::getLessonKeys();
-$requestedLesson = trim((string)($_GET['lesson'] ?? 'intro'));
+$requestedLesson = is_string($_GET['lesson'] ?? null) ? trim($_GET['lesson']) : 'intro';
 $activeLessonKey = in_array($requestedLesson, $lessonKeys, true) ? $requestedLesson : 'intro';
 $activeLesson = $mod['lessons'][$activeLessonKey];
 $activeLessonIdx = array_search($activeLessonKey, $lessonKeys, true);

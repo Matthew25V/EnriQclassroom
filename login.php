@@ -33,6 +33,7 @@ AuthController::login();
 
 $pageTitle = 'Sign In';
 $activePage = 'login';
+$showDemoCreds = (env('APP_ENV', 'production') === 'development') && (env('APP_DEBUG', false) === true);
 
 require __DIR__ . '/views/layouts/header.php';
 ?>
@@ -153,9 +154,10 @@ require __DIR__ . '/views/layouts/header.php';
                 </button>
             </form>
 
+            <?php if ($showDemoCreds): ?>
             <div class="auth-divider">Quick Demo Access</div>
 
-            <!-- Quick Test Credentials Aligned Flexbox Widget -->
+            <!-- Quick Test Credentials Aligned Flexbox Widget (Dev + Debug Only) -->
             <div class="quick-creds-card" aria-label="Demo and test account credentials">
                 <div class="quick-creds-header">
                     <div class="quick-creds-title">
@@ -228,6 +230,7 @@ require __DIR__ . '/views/layouts/header.php';
                     </button>
                 </div>
             </div>
+            <?php endif; ?>
         </div>
 
         <script>
@@ -247,6 +250,7 @@ require __DIR__ . '/views/layouts/header.php';
                 }
             }
         }
+        <?php if ($showDemoCreds): ?>
 
         function fillCredentials(email, pass, roleKey) {
             var emailInput = document.getElementById('email');
@@ -278,6 +282,7 @@ require __DIR__ . '/views/layouts/header.php';
                 }, 700);
             }
         }
+        <?php endif; ?>
         </script>
 
         <div class="auth-footer">

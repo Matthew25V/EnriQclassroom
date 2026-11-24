@@ -4,6 +4,7 @@
  */
 
 use EnriKlassroom\Core\Auth;
+use EnriKlassroom\Core\CSRF;
 use EnriKlassroom\Core\Response;
 
 $activePage = $activePage ?? '';
@@ -44,7 +45,10 @@ $activePage = $activePage ?? '';
             <li class="nav-auth-group">
                 <?php if (Auth::check()): ?>
                     <a class="btn btn-primary btn-sm" href="<?= Response::url('dashboard.php') ?>">Dashboard</a>
-                    <a class="btn btn-dark btn-sm" href="<?= Response::url('logout.php') ?>">Sign Out</a>
+                    <form action="<?= Response::url('logout.php') ?>" method="POST" style="margin: 0; display: contents;">
+                        <?= CSRF::field() ?>
+                        <button class="btn btn-dark btn-sm" type="submit">Sign Out</button>
+                    </form>
                 <?php else: ?>
                     <a class="btn btn-dark btn-sm" href="<?= Response::url('login.php') ?>">Sign In</a>
                     <a class="btn btn-primary btn-sm" href="<?= Response::url('register.php') ?>">Register</a>

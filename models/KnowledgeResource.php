@@ -29,8 +29,11 @@ class KnowledgeResource
         }
 
         if ($search && trim($search) !== '') {
-            $sql .= " AND (title LIKE :search OR description LIKE :search OR link_or_content LIKE :search)";
-            $params['search'] = '%' . trim($search) . '%';
+            $term = '%' . addcslashes(trim($search), '%_\\') . '%';
+            $sql .= " AND (title LIKE :search1 ESCAPE '\\\\' OR description LIKE :search2 ESCAPE '\\\\' OR link_or_content LIKE :search3 ESCAPE '\\\\')";
+            $params['search1'] = $term;
+            $params['search2'] = $term;
+            $params['search3'] = $term;
         }
 
         $sql .= " ORDER BY resource_id ASC";
@@ -38,15 +41,6 @@ class KnowledgeResource
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll();
-    }
-
-    public static function findById(int $id): ?array
-    {
-        $pdo = Database::pdo();
-        $stmt = $pdo->prepare("SELECT * FROM knowledge_library WHERE resource_id = :id");
-        $stmt->execute(['id' => $id]);
-        $row = $stmt->fetch();
-        return $row ?: null;
     }
 
     public static function getCategories(): array

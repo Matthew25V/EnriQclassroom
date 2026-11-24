@@ -7,6 +7,11 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Forbidden: CLI execution only.');
+}
+
 require_once dirname(__DIR__) . '/config/environment.php';
 
 $host = env('DB_HOST', '127.0.0.1');

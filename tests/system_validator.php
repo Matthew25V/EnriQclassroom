@@ -5,6 +5,11 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Forbidden: CLI execution only.');
+}
+
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 
@@ -243,7 +248,7 @@ $results['assistant_checks']['query_resolution'] = $assistantOk ? 'PASS' : 'FAIL
 
 // 3.4 BuildHub.html Strict Immutability Check
 $buildHubPath = $baseDir . '/BuildHub.html';
-$expectedSha256 = '875F3BA93EBB6EA078A24900CB0FE9AC7AE05BCE5210DDD50D9B14D084DFD328';
+$expectedSha256 = '81032AD80D071D1E932B3D6E141994A0AAE36542E771A4A97228A089C38E8A39';
 $actualSha256 = strtoupper(hash_file('sha256', $buildHubPath));
 $hubOk = ($actualSha256 === $expectedSha256);
 

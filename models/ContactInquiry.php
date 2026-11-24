@@ -29,21 +29,5 @@ class ContactInquiry
 
         return (int)$pdo->lastInsertId();
     }
-
-    public static function all(int $limit = 50): array
-    {
-        $pdo = Database::pdo();
-        $stmt = $pdo->prepare("SELECT * FROM contact_inquiries ORDER BY submitted_at DESC LIMIT :limit");
-        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-        $stmt->execute();
-        return $stmt->fetchAll();
-    }
-
-    public static function updateStatus(int $id, string $status): bool
-    {
-        $pdo = Database::pdo();
-        $stmt = $pdo->prepare("UPDATE contact_inquiries SET status = :status WHERE inquiry_id = :id");
-        return $stmt->execute(['status' => $status, 'id' => $id]);
-    }
 }
 

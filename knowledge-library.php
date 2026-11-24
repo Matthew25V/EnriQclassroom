@@ -17,9 +17,9 @@ require_once __DIR__ . '/models/KnowledgeResource.php';
 use EnriKlassroom\Core\Response;
 use EnriKlassroom\Models\KnowledgeResource;
 
-$search = isset($_GET['search']) ? trim((string)$_GET['search']) : null;
-$category = isset($_GET['category']) ? trim((string)$_GET['category']) : null;
-$type = isset($_GET['type']) ? trim((string)$_GET['type']) : null;
+$search = isset($_GET['search']) && is_string($_GET['search']) ? trim($_GET['search']) : null;
+$category = isset($_GET['category']) && is_string($_GET['category']) ? trim($_GET['category']) : null;
+$type = isset($_GET['type']) && is_string($_GET['type']) ? trim($_GET['type']) : null;
 
 $resources = KnowledgeResource::all($category, $type, $search);
 $categories = KnowledgeResource::getCategories();

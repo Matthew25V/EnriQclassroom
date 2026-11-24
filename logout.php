@@ -10,9 +10,9 @@ require_once __DIR__ . '/config/Database.php';
 require_once __DIR__ . '/config/app.php';
 require_once __DIR__ . '/core/Session.php';
 require_once __DIR__ . '/core/Auth.php';
+require_once __DIR__ . '/core/CSRF.php';
 require_once __DIR__ . '/core/Response.php';
 require_once __DIR__ . '/models/AuditLog.php';
-require_once __DIR__ . '/middleware/RateLimiter.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 
 use EnriKlassroom\Controllers\AuthController;

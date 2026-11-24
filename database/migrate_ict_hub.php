@@ -6,6 +6,11 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Forbidden: CLI execution only.');
+}
+
 require_once dirname(__DIR__) . '/bootstrap.php';
 
 use EnriKlassroom\Config\Database;
